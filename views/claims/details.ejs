@@ -1,0 +1,127 @@
+<%- include('../partials/header') %>
+
+<div class="mb-3">
+  <a href="<%= isPrivileged ? '/review' : '/claims' %>" class="text-decoration-none small">&larr; Back to Claims</a>
+</div>
+
+<div class="card shadow-sm mb-4">
+  <div class="card-body p-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+      <div>
+        <span class="badge bg-<%= details.claim.claimStatus === 'Completed' || details.claim.claimStatus === 'Approved' ? 'success' : (details.claim.claimStatus === 'Rejected' || details.claim.claimStatus === 'Cancelled' ? 'danger' : 'warning text-dark') %> mb-2">
+          Claim Status: <%= details.claim.claimStatus %>
+        </span>
+        <h1 class="h4 mb-1">Claim for: <a href="/reports/<%= details.foundReport.report.id %>"><%= details.foundReport.report.title %></a></h1>
+        <div class="small text-muted">
+          Claimant: <strong><%= details.claimantDisplayName %></strong>
+          &bull; Submitted: <%= new Date(details.claim.submittedAt).toLocaleString() %>
+          <% if (details.reviewerDisplayName) { %>
+            &bull; Reviewer: <strong><%= details.reviewerDisplayName %></strong>
+          <% } %>
+        </div>
+      </div>
+
+      <% if (isClaimant && details.claim.claimStatus !== ClaimStatus.Completed && details.claim.claimStatus !== ClaimStatus.Rejected && details.claim.claimStatus !== ClaimStatus.Cancelled) { %>
+        <form method="post" action="/claims/<%= details.claim.id %>/cancel">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+          <button type="submit" class="btn btn-outline-danger btn-sm">Cancel Claim</button>
+        </form>
+      <% } %>
+    </div>
+
+    <div class="mb-3">
+      <h2 class="h6 text-muted">Claimant Statement</h2>
+      <p class="mb-0"><%= details.claim.description %></p>
+    </div>
+
+    <% if (details.lostReport) { %>
+      <div class="alert alert-light border small">
+        <strong>Linked Lost Report:</strong>
+        <a href="/reports/<%= details.lostReport.report.id %>"><%= details.lostReport.report.title %></a>
+        (Status: <%= details.lostReport.report.status %>)
+      </div>
+    <% } %>
+
+    <h2 class="h6 text-muted mt-4">Evidence Files (<%= details.evidences.length %>)</h2>
+    <% if (details.evidences.length === 0) { %>
+      <p class="text-muted small">No evidence files uploaded yet.</p>
+    <% } else { %>
+      <ul class="list-group mb-3">
+        <% details.evidences.forEach((ev) => { %>
+          <li class="list-group-item d-flex justify-content-between align-items-center">
+            <div>
+              <strong><%= ev.file.originalFileName %></strong>
+              <% if (ev.evidence.description) { %>
+                <span class="text-muted small"> &mdash; <%= ev.evidence.description %></span>
+              <% } %>
+            </div>
+            <a href="/files/<%= ev.file.id %>" class="btn btn-outline-primary btn-sm">Download</a>
+          </li>
+        <% }) %>
+      </ul>
+    <% } %>
+
+    <% if (isClaimant && details.claim.claimStatus !== ClaimStatus.Completed && details.claim.claimStatus !== ClaimStatus.Cancelled) { %>
+      <form method="post" action="/claims/<%= details.claim.id %>/evidence" enctype="multipart/form-data" class="border rounded p-3 bg-light mt-3">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+        <div class="row g-2 align-items-center">
+          <div class="col-md-5">
+            <input type="file" name="evidenceFile" class="form-control form-control-sm" required />
+          </div>
+          <div class="col-md-5">
+            <input type="text" name="evidenceDescription" class="form-control form-control-sm" placeholder="Evidence description" />
+          </div>
+          <div class="col-md-2">
+            <button type="submit" class="btn btn-outline-primary btn-sm w-100">Upload</button>
+          </div>
+        </div>
+      </form>
+    <% } %>
+  </div>
+</div>
+
+<% if (isPrivileged) { %>
+  <div class="card shadow-sm border-primary">
+    <div class="card-header bg-primary text-white">
+      <strong>Human Reviewer Decision Panel</strong>
+    </div>
+    <div class="card-body">
+      <p class="small text-muted">
+        Business Rule: Only a human Reviewer or Administrator can approve claims and confirm an asset as Recovered.
+      </p>
+
+      <% if (details.claim.claimStatus !== ClaimStatus.Completed && details.claim.claimStatus !== ClaimStatus.Cancelled) { %>
+        <form method="post" action="/claims/<%= details.claim.id %>/review" class="row g-3 align-items-end mb-3">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+          <div class="col-md-4">
+            <label for="newStatus" class="form-label small">Decision / Status</label>
+            <select id="newStatus" name="newStatus" class="form-select">
+              <option value="<%= ClaimStatus.UnderReview %>">Under Review</option>
+              <option value="<%= ClaimStatus.AwaitingEvidence %>">Request More Evidence</option>
+              <option value="<%= ClaimStatus.Approved %>">Approve Claim</option>
+              <option value="<%= ClaimStatus.Rejected %>">Reject Claim</option>
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label for="reviewNote" class="form-label small">Review Note (logged in AuditLog)</label>
+            <input type="text" id="reviewNote" name="reviewNote" class="form-control" placeholder="Reason or verification summary" />
+          </div>
+          <div class="col-md-2">
+            <button type="submit" class="btn btn-primary w-100">Apply</button>
+          </div>
+        </form>
+      <% } %>
+
+      <% if (details.claim.claimStatus === ClaimStatus.Approved) { %>
+        <form method="post" action="/claims/<%= details.claim.id %>/complete" class="border-top pt-3">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+          <button type="submit" class="btn btn-success">
+            Confirm Handover &amp; Mark Asset Recovered
+          </button>
+        </form>
+      <% } %>
+    </div>
+  </div>
+<% } %>
+
+<%- include('../partials/footer') %>

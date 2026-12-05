@@ -1,0 +1,177 @@
+<%- include('../partials/header') %>
+
+<div class="mb-3">
+  <a href="/reports" class="text-decoration-none small">&larr; Back to Reports</a>
+</div>
+
+<div class="card shadow-sm mb-4">
+  <div class="card-body p-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+      <div>
+        <div class="d-flex flex-wrap gap-1 mb-2">
+          <span class="badge bg-<%= details.report.type === 'Lost' ? 'danger' : 'success' %>"><%= details.report.type %></span>
+          <span class="badge bg-<%= details.report.assetType === 'Physical' ? 'secondary' : 'info text-dark' %>"><%= details.report.assetType %></span>
+          <span class="badge bg-light text-dark border"><%= details.categoryName %></span>
+          <span class="badge bg-<%= details.report.status === 'Recovered' ? 'success' : 'primary' %>"><%= details.report.status %></span>
+          <% if (openFlagCount > 0 && isPrivileged) { %>
+            <span class="badge bg-danger">Flagged (<%= openFlagCount %>)</span>
+          <% } %>
+        </div>
+        <h1 class="h3 mb-1"><%= details.report.title %></h1>
+        <div class="text-muted small">
+          Reported by <strong><%= details.reporterDisplayName %></strong>
+          <% if (details.report.locationText) { %> &bull; Location: <%= details.report.locationText %><% } %>
+          <% if (details.report.eventDate) { %> &bull; Event Date: <%= details.report.eventDate %><% } %>
+        </div>
+      </div>
+
+      <div class="d-flex flex-wrap gap-2">
+        <% if (isOwner || isPrivileged) { %>
+          <a href="/reports/<%= details.report.id %>/edit" class="btn btn-outline-secondary btn-sm">Edit Report</a>
+        <% } %>
+        <% if (details.report.type === ReportType.Found && !isOwner && details.report.status !== ReportStatus.Recovered && details.report.status !== ReportStatus.Closed) { %>
+          <a href="/claims/create?foundReportId=<%= details.report.id %>" class="btn btn-success btn-sm">Submit Ownership Claim</a>
+        <% } %>
+      </div>
+    </div>
+
+    <p class="mb-4"><%= details.report.description %></p>
+
+    <% if (details.physicalDetails) { %>
+      <div class="border rounded p-3 bg-light mb-3">
+        <h2 class="h6 text-uppercase text-muted mb-2">Physical Asset Details</h2>
+        <div class="row g-2 small">
+          <div class="col-md-3"><strong>Brand:</strong> <%= details.physicalDetails.brand || '—' %></div>
+          <div class="col-md-3"><strong>Model:</strong> <%= details.physicalDetails.model || '—' %></div>
+          <div class="col-md-3"><strong>Color:</strong> <%= details.physicalDetails.color || '—' %></div>
+          <div class="col-md-3"><strong>Serial:</strong> <%= details.physicalDetails.serialNumber || '—' %></div>
+          <div class="col-12"><strong>Distinguishing Marks:</strong> <%= details.physicalDetails.distinguishingMarks || '—' %></div>
+        </div>
+      </div>
+    <% } %>
+
+    <% if (details.digitalDetails) { %>
+      <div class="border rounded p-3 bg-light mb-3">
+        <h2 class="h6 text-uppercase text-muted mb-2">Digital Asset Details</h2>
+        <div class="row g-2 small">
+          <div class="col-md-4"><strong>File Name:</strong> <%= details.digitalDetails.fileName || '—' %></div>
+          <div class="col-md-2"><strong>Ext:</strong> <%= details.digitalDetails.fileExtension || '—' %></div>
+          <div class="col-md-3"><strong>Tech:</strong> <%= details.digitalDetails.technology || '—' %></div>
+          <div class="col-md-3"><strong>Project:</strong> <%= details.digitalDetails.projectType || '—' %></div>
+          <div class="col-md-6"><strong>Repository URL:</strong> <%= details.digitalDetails.repositoryUrl || '—' %></div>
+          <div class="col-md-6"><strong>Metadata:</strong> <%= details.digitalDetails.additionalMetadata || '—' %></div>
+        </div>
+      </div>
+    <% } %>
+
+    <% if (details.attachments.length > 0) { %>
+      <div class="mt-3">
+        <h2 class="h6 text-uppercase text-muted">Attachments</h2>
+        <ul class="list-group list-group-flush">
+          <% details.attachments.forEach((att) => { %>
+            <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+              <span><%= att.file.originalFileName %> <span class="text-muted small">(<%= Math.round(att.file.fileSize / 1024) %> KB)</span></span>
+              <a href="/files/<%= att.file.id %>" class="btn btn-outline-primary btn-sm">Download</a>
+            </li>
+          <% }) %>
+        </ul>
+      </div>
+    <% } %>
+
+    <% if (!isOwner) { %>
+      <div class="border-top pt-3 mt-3">
+        <form method="post" action="/reports/<%= details.report.id %>/flag" class="row g-2 align-items-center">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+          <div class="col-md-8">
+            <input type="text" name="reason" class="form-control form-control-sm" placeholder="Report an issue (duplicate, spam, sensitive data exposed)..." required />
+          </div>
+          <div class="col-md-4 text-md-end">
+            <button type="submit" class="btn btn-outline-danger btn-sm">Flag Report for Moderation</button>
+          </div>
+        </form>
+      </div>
+    <% } %>
+  </div>
+</div>
+
+<div class="card shadow-sm">
+  <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <div>
+      <h2 class="h5 mb-0">In-Process AI Match Suggestions</h2>
+      <span class="badge bg-warning text-dark mt-1">AI suggestion - not proof of ownership</span>
+    </div>
+    <form method="post" action="/reports/<%= details.report.id %>/generate-matches">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+      <button type="submit" class="btn btn-outline-primary btn-sm">Refresh Match Suggestions</button>
+    </form>
+  </div>
+  <div class="card-body">
+    <div class="ai-disclaimer-banner p-2 px-3 rounded small mb-3">
+      <strong>Notice:</strong> AI suggestion - not proof of ownership. RelevanceScore is a ranking indicator, not a probability. Claims are verified by human Reviewers.
+    </div>
+
+    <% if (suggestions.length === 0) { %>
+      <p class="text-muted mb-0">No active match suggestions found yet for this asset type.</p>
+    <% } else { %>
+      <div class="list-group">
+        <% suggestions.forEach((s) => {
+          const other = s.sourceReport.report.id === details.report.id ? s.candidateReport : s.sourceReport;
+          let factors = {};
+          try { factors = JSON.parse(s.suggestion.factorsJson || '{}'); } catch {}
+          const fbStats = feedbackBySuggestion.get(s.suggestion.id) || { helpful: 0, notHelpful: 0 };
+        %>
+          <div class="list-group-item">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+              <div>
+                <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
+                  <span class="badge bg-dark score-badge">Relevance Score: <%= s.suggestion.relevanceScore %></span>
+                  <span class="badge bg-<%= other.report.type === 'Lost' ? 'danger' : 'success' %>"><%= other.report.type %></span>
+                  <span class="badge bg-light text-dark border"><%= s.suggestion.matchStatus %></span>
+                  <span class="badge bg-warning text-dark">AI suggestion - not proof of ownership</span>
+                </div>
+                <h3 class="h6 mb-1">
+                  <a href="/reports/<%= other.report.id %>" class="text-decoration-none"><%= other.report.title %></a>
+                </h3>
+                <div class="small text-muted">
+                  Matched factors:
+                  <%= (factors.matchedFields && factors.matchedFields.length > 0) ? factors.matchedFields.join(', ') : 'General text overlap' %>
+                  &bull; Model: <code><%= s.suggestion.modelVersion %></code>
+                  &bull; Feedback: <%= fbStats.helpful %> helpful / <%= fbStats.notHelpful %> not helpful
+                </div>
+              </div>
+              <div class="d-flex flex-wrap gap-2">
+                <% if (other.report.type === ReportType.Found && other.report.userId !== currentUser.id) { %>
+                  <a href="/claims/create?foundReportId=<%= other.report.id %>&lostReportId=<%= details.report.type === ReportType.Lost ? details.report.id : '' %>" class="btn btn-success btn-sm">Claim Match</a>
+                <% } %>
+                <% if (isOwner || isPrivileged) { %>
+                  <form method="post" action="/reports/matches/<%= s.suggestion.id %>/status" class="d-inline">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                    <input type="hidden" name="reportId" value="<%= details.report.id %>" />
+                    <input type="hidden" name="status" value="<%= MatchStatus.Reviewed %>" />
+                    <button type="submit" class="btn btn-outline-primary btn-sm">Mark Reviewed</button>
+                  </form>
+                  <form method="post" action="/reports/matches/<%= s.suggestion.id %>/status" class="d-inline">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                    <input type="hidden" name="reportId" value="<%= details.report.id %>" />
+                    <input type="hidden" name="status" value="<%= MatchStatus.Dismissed %>" />
+                    <button type="submit" class="btn btn-outline-secondary btn-sm">Dismiss</button>
+                  </form>
+                <% } %>
+              </div>
+            </div>
+
+            <form method="post" action="/reports/matches/<%= s.suggestion.id %>/feedback" class="d-flex flex-wrap gap-2 align-items-center mt-2 pt-2 border-top">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+              <input type="hidden" name="reportId" value="<%= details.report.id %>" />
+              <input type="text" name="comment" class="form-control form-control-sm" style="max-width: 280px;" placeholder="Optional feedback on match quality..." />
+              <button type="submit" name="isHelpful" value="true" class="btn btn-outline-success btn-sm">Helpful</button>
+              <button type="submit" name="isHelpful" value="false" class="btn btn-outline-warning btn-sm text-dark">Report Issue</button>
+            </form>
+          </div>
+        <% }) %>
+      </div>
+    <% } %>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>

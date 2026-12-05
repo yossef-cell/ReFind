@@ -1,0 +1,58 @@
+<%- include('../partials/header') %>
+
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="card shadow-sm">
+      <div class="card-body p-4">
+        <h1 class="h3 mb-2">Submit Ownership Claim</h1>
+        <p class="text-muted small mb-4">
+          Claiming Found Report: <strong><%= foundReport.report.title %></strong>
+          (<%= foundReport.report.assetType %> &bull; <%= foundReport.categoryName %>)
+        </p>
+
+        <% if (error) { %>
+          <div class="alert alert-danger"><%= error %></div>
+        <% } %>
+
+        <form method="post" action="/claims/create" enctype="multipart/form-data">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+          <input type="hidden" name="foundReportId" value="<%= foundReport.report.id %>" />
+
+          <% if (myLostReports.length > 0) { %>
+            <div class="mb-3">
+              <label for="lostReportId" class="form-label">Link Your Lost Report (optional)</label>
+              <select id="lostReportId" name="lostReportId" class="form-select">
+                <option value="">-- None --</option>
+                <% myLostReports.forEach((lr) => { %>
+                  <option value="<%= lr.id %>" <%= selectedLostReportId === lr.id ? 'selected' : '' %>><%= lr.title %></option>
+                <% }) %>
+              </select>
+            </div>
+          <% } %>
+
+          <div class="mb-3">
+            <label for="claimDescription" class="form-label">Ownership Proof &amp; Verification Details *</label>
+            <textarea id="claimDescription" name="description" rows="4" class="form-control" required placeholder="Describe serial numbers, hidden marks, contents, commit hashes, or other details only the true owner knows."><%= description %></textarea>
+          </div>
+
+          <div class="border rounded p-3 bg-light mb-4">
+            <h2 class="h6 mb-2">Supporting Evidence (optional)</h2>
+            <div class="mb-2">
+              <input type="file" name="evidenceFile" class="form-control" />
+            </div>
+            <div>
+              <input type="text" name="evidenceDescription" class="form-control form-control-sm" placeholder="Short description of evidence (e.g., purchase receipt, screenshot)" />
+            </div>
+          </div>
+
+          <div class="d-flex justify-content-end gap-2">
+            <a href="/reports/<%= foundReport.report.id %>" class="btn btn-outline-secondary">Cancel</a>
+            <button type="submit" class="btn btn-success px-4">Submit Claim for Human Review</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>

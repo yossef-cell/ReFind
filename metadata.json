@@ -1,0 +1,5 @@
+{
+  "name": "ReFind",
+  "description": "Public web app for Lost & Found of physical and digital assets with AI-ranked match suggestions and human-verified claims.",
+  "requestFramePermissions": []
+}

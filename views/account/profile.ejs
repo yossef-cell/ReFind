@@ -1,0 +1,57 @@
+<%- include('../partials/header') %>
+
+<div class="row justify-content-center">
+  <div class="col-md-8 col-lg-6">
+    <div class="card shadow-sm mb-4">
+      <div class="card-body p-4">
+        <h1 class="h3 mb-1">My Profile</h1>
+        <p class="text-muted small mb-3">
+          Role: <span class="badge bg-secondary"><%= user.role %></span>
+          &bull; Email: <code><%= user.email %></code>
+          &bull; Joined: <%= new Date(user.createdAt).toLocaleDateString() %>
+        </p>
+
+        <% if (error) { %>
+          <div class="alert alert-danger"><%= error %></div>
+        <% } %>
+
+        <form method="post" action="/account/profile">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+
+          <div class="mb-3">
+            <label for="profileFullName" class="form-label">Full Name</label>
+            <input type="text" id="profileFullName" name="fullName" class="form-control" value="<%= user.fullName %>" required />
+          </div>
+
+          <div class="mb-3">
+            <label for="profileUserName" class="form-label">Username</label>
+            <input type="text" id="profileUserName" name="userName" class="form-control" value="<%= user.userName %>" required />
+          </div>
+
+          <div class="mb-4">
+            <label for="profileNewPassword" class="form-label">New Password (leave blank to keep current)</label>
+            <input type="password" id="profileNewPassword" name="newPassword" class="form-control" minlength="8" />
+          </div>
+
+          <button type="submit" class="btn btn-primary">Save Profile</button>
+          <a href="/notifications" class="btn btn-outline-secondary ms-2">Notification Preferences</a>
+        </form>
+      </div>
+    </div>
+
+    <div class="card shadow-sm border-danger">
+      <div class="card-body d-flex justify-content-between align-items-center">
+        <div>
+          <h2 class="h6 text-danger mb-1">Deactivate Account</h2>
+          <p class="small text-muted mb-0">Signs you out and disables login until reactivated by an Administrator.</p>
+        </div>
+        <form method="post" action="/account/deactivate">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+          <button type="submit" class="btn btn-outline-danger btn-sm">Deactivate</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>

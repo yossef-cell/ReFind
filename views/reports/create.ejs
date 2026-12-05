@@ -1,0 +1,139 @@
+<%- include('../partials/header') %>
+
+<div class="row justify-content-center">
+  <div class="col-lg-9">
+    <div class="card shadow-sm">
+      <div class="card-body p-4">
+        <h1 class="h3 mb-3">Create Lost or Found Report</h1>
+
+        <% if (error) { %>
+          <div class="alert alert-danger"><%= error %></div>
+        <% } %>
+
+        <form method="post" action="/reports/create" enctype="multipart/form-data">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+
+          <div class="row g-3 mb-3">
+            <div class="col-md-4">
+              <label for="reportTypeSelect" class="form-label">Report Type *</label>
+              <select id="reportTypeSelect" name="type" class="form-select" required>
+                <% Object.values(ReportType).forEach((t) => { %>
+                  <option value="<%= t %>" <%= form.type === t ? 'selected' : '' %>><%= t %></option>
+                <% }) %>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label for="assetTypeSelect" class="form-label">Asset Type *</label>
+              <select id="assetTypeSelect" name="assetType" class="form-select" required>
+                <% Object.values(AssetType).forEach((a) => { %>
+                  <option value="<%= a %>" <%= form.assetType === a ? 'selected' : '' %>><%= a %></option>
+                <% }) %>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label for="categorySelect" class="form-label">Category *</label>
+              <select id="categorySelect" name="categoryId" class="form-select" required>
+                <% categories.forEach((c) => { %>
+                  <option value="<%= c.id %>" <%= form.categoryId === c.id ? 'selected' : '' %>><%= c.name %></option>
+                <% }) %>
+              </select>
+            </div>
+          </div>
+
+          <div id="digitalLostNotice" class="alert alert-info small d-none">
+            <strong>Digital Lost Report Rule:</strong> Digital Lost reports never require uploading the original file. Provide metadata, filenames, or repository references instead.
+          </div>
+
+          <div class="mb-3">
+            <label for="title" class="form-label">Title *</label>
+            <input type="text" id="title" name="title" class="form-control" value="<%= form.title || '' %>" required />
+          </div>
+
+          <div class="mb-3">
+            <label for="description" class="form-label">Description *</label>
+            <textarea id="description" name="description" rows="4" class="form-control" required><%= form.description || '' %></textarea>
+          </div>
+
+          <div class="row g-3 mb-4">
+            <div class="col-md-6">
+              <label for="eventDate" class="form-label">Date Lost / Found</label>
+              <input type="date" id="eventDate" name="eventDate" class="form-control" value="<%= form.eventDate || '' %>" />
+            </div>
+            <div class="col-md-6">
+              <label for="locationText" class="form-label">Location</label>
+              <input type="text" id="locationText" name="locationText" class="form-control" placeholder="Building, room, transit stop, or workspace" value="<%= form.locationText || '' %>" />
+            </div>
+          </div>
+
+          <div id="physicalDetailsSection" class="border rounded p-3 mb-4 bg-light">
+            <h2 class="h6 mb-3">Physical Asset Details</h2>
+            <div class="row g-3">
+              <div class="col-md-4">
+                <label class="form-label small" for="brand">Brand</label>
+                <input type="text" id="brand" name="brand" class="form-control" value="<%= form.brand || '' %>" />
+              </div>
+              <div class="col-md-4">
+                <label class="form-label small" for="model">Model</label>
+                <input type="text" id="model" name="model" class="form-control" value="<%= form.model || '' %>" />
+              </div>
+              <div class="col-md-4">
+                <label class="form-label small" for="color">Color</label>
+                <input type="text" id="color" name="color" class="form-control" value="<%= form.color || '' %>" />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label small" for="serialNumber">Serial Number (optional)</label>
+                <input type="text" id="serialNumber" name="serialNumber" class="form-control" value="<%= form.serialNumber || '' %>" />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label small" for="distinguishingMarks">Distinguishing Marks</label>
+                <input type="text" id="distinguishingMarks" name="distinguishingMarks" class="form-control" value="<%= form.distinguishingMarks || '' %>" />
+              </div>
+            </div>
+          </div>
+
+          <div id="digitalDetailsSection" class="border rounded p-3 mb-4 bg-light d-none">
+            <h2 class="h6 mb-3">Digital Asset Details</h2>
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label small" for="fileName">File Name</label>
+                <input type="text" id="fileName" name="fileName" class="form-control" value="<%= form.fileName || '' %>" />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label small" for="fileExtension">File Extension</label>
+                <input type="text" id="fileExtension" name="fileExtension" class="form-control" placeholder=".zip, .pdf, .fig" value="<%= form.fileExtension || '' %>" />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label small" for="technology">Technology / Tooling</label>
+                <input type="text" id="technology" name="technology" class="form-control" value="<%= form.technology || '' %>" />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label small" for="projectType">Project Type</label>
+                <input type="text" id="projectType" name="projectType" class="form-control" value="<%= form.projectType || '' %>" />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label small" for="repositoryUrl">Repository URL</label>
+                <input type="url" id="repositoryUrl" name="repositoryUrl" class="form-control" value="<%= form.repositoryUrl || '' %>" />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label small" for="additionalMetadata">Additional Metadata</label>
+                <input type="text" id="additionalMetadata" name="additionalMetadata" class="form-control" value="<%= form.additionalMetadata || '' %>" />
+              </div>
+            </div>
+          </div>
+
+          <div class="mb-4">
+            <label for="attachment" class="form-label">Optional Supporting Attachment (max 5 MB; .jpg, .png, .webp, .pdf, .txt, .md, .json, .zip)</label>
+            <input type="file" id="attachment" name="attachment" class="form-control" />
+          </div>
+
+          <div class="d-flex justify-content-end gap-2">
+            <a href="/reports" class="btn btn-outline-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary px-4">Submit Report</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>

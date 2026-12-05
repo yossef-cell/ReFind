@@ -1,0 +1,36 @@
+<%- include('../partials/header') %>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h1 class="h3 mb-0">My Ownership Claims</h1>
+    <p class="text-muted small mb-0">Claims are evaluated by human Reviewers before any asset is marked Recovered.</p>
+  </div>
+  <a href="/reports?type=Found" class="btn btn-outline-primary">Browse Found Reports</a>
+</div>
+
+<% if (result.items.length === 0) { %>
+  <div class="alert alert-light border text-center py-5">
+    You have not submitted any claims yet. Browse Found reports to submit an ownership claim.
+  </div>
+<% } else { %>
+  <div class="list-group shadow-sm">
+    <% result.items.forEach((c) => { %>
+      <a href="/claims/<%= c.claim.id %>" class="list-group-item list-group-item-action">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <h2 class="h6 mb-1"><%= c.foundReport.report.title %></h2>
+            <p class="small text-muted mb-0">
+              Submitted <%= new Date(c.claim.submittedAt).toLocaleDateString() %> &bull;
+              <%= c.evidences.length %> evidence file(s)
+            </p>
+          </div>
+          <span class="badge bg-<%= c.claim.claimStatus === 'Completed' || c.claim.claimStatus === 'Approved' ? 'success' : (c.claim.claimStatus === 'Rejected' || c.claim.claimStatus === 'Cancelled' ? 'danger' : 'warning text-dark') %>">
+            <%= c.claim.claimStatus %>
+          </span>
+        </div>
+      </a>
+    <% }) %>
+  </div>
+<% } %>
+
+<%- include('../partials/footer') %>

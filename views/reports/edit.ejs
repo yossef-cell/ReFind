@@ -1,0 +1,129 @@
+<%- include('../partials/header') %>
+
+<div class="row justify-content-center">
+  <div class="col-lg-9">
+    <div class="card shadow-sm">
+      <div class="card-body p-4">
+        <h1 class="h3 mb-3">Edit Report</h1>
+        <div class="mb-3 d-flex gap-2">
+          <span class="badge bg-<%= details.report.type === 'Lost' ? 'danger' : 'success' %>"><%= details.report.type %></span>
+          <span class="badge bg-secondary"><%= details.report.assetType %></span>
+        </div>
+
+        <% if (error) { %>
+          <div class="alert alert-danger"><%= error %></div>
+        <% } %>
+
+        <form method="post" action="/reports/<%= details.report.id %>/edit">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label for="editCategory" class="form-label">Category</label>
+              <select id="editCategory" name="categoryId" class="form-select">
+                <% categories.forEach((c) => { %>
+                  <option value="<%= c.id %>" <%= details.report.categoryId === c.id ? 'selected' : '' %>><%= c.name %></option>
+                <% }) %>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label for="editStatus" class="form-label">Report Status</label>
+              <select id="editStatus" name="status" class="form-select">
+                <% Object.values(ReportStatus).forEach((s) => { %>
+                  <% if (s === ReportStatus.Recovered && !isPrivileged) { return; } %>
+                  <option value="<%= s %>" <%= details.report.status === s ? 'selected' : '' %>><%= s %></option>
+                <% }) %>
+              </select>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label for="editTitle" class="form-label">Title</label>
+            <input type="text" id="editTitle" name="title" class="form-control" value="<%= details.report.title %>" required />
+          </div>
+
+          <div class="mb-3">
+            <label for="editDescription" class="form-label">Description</label>
+            <textarea id="editDescription" name="description" rows="4" class="form-control" required><%= details.report.description %></textarea>
+          </div>
+
+          <div class="row g-3 mb-4">
+            <div class="col-md-6">
+              <label for="editDate" class="form-label">Event Date</label>
+              <input type="date" id="editDate" name="eventDate" class="form-control" value="<%= details.report.eventDate || '' %>" />
+            </div>
+            <div class="col-md-6">
+              <label for="editLocation" class="form-label">Location</label>
+              <input type="text" id="editLocation" name="locationText" class="form-control" value="<%= details.report.locationText || '' %>" />
+            </div>
+          </div>
+
+          <% if (details.report.assetType === AssetType.Physical) { %>
+            <div class="border rounded p-3 mb-4 bg-light">
+              <h2 class="h6 mb-3">Physical Asset Details</h2>
+              <div class="row g-3">
+                <div class="col-md-4">
+                  <label class="form-label small">Brand</label>
+                  <input type="text" name="brand" class="form-control" value="<%= details.physicalDetails?.brand || '' %>" />
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label small">Model</label>
+                  <input type="text" name="model" class="form-control" value="<%= details.physicalDetails?.model || '' %>" />
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label small">Color</label>
+                  <input type="text" name="color" class="form-control" value="<%= details.physicalDetails?.color || '' %>" />
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label small">Serial Number</label>
+                  <input type="text" name="serialNumber" class="form-control" value="<%= details.physicalDetails?.serialNumber || '' %>" />
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label small">Distinguishing Marks</label>
+                  <input type="text" name="distinguishingMarks" class="form-control" value="<%= details.physicalDetails?.distinguishingMarks || '' %>" />
+                </div>
+              </div>
+            </div>
+          <% } else { %>
+            <div class="border rounded p-3 mb-4 bg-light">
+              <h2 class="h6 mb-3">Digital Asset Details</h2>
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label class="form-label small">File Name</label>
+                  <input type="text" name="fileName" class="form-control" value="<%= details.digitalDetails?.fileName || '' %>" />
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label small">File Extension</label>
+                  <input type="text" name="fileExtension" class="form-control" value="<%= details.digitalDetails?.fileExtension || '' %>" />
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label small">Technology</label>
+                  <input type="text" name="technology" class="form-control" value="<%= details.digitalDetails?.technology || '' %>" />
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label small">Project Type</label>
+                  <input type="text" name="projectType" class="form-control" value="<%= details.digitalDetails?.projectType || '' %>" />
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label small">Repository URL</label>
+                  <input type="url" name="repositoryUrl" class="form-control" value="<%= details.digitalDetails?.repositoryUrl || '' %>" />
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label small">Additional Metadata</label>
+                  <input type="text" name="additionalMetadata" class="form-control" value="<%= details.digitalDetails?.additionalMetadata || '' %>" />
+                </div>
+              </div>
+            </div>
+          <% } %>
+
+          <div class="d-flex justify-content-end gap-2">
+            <a href="/reports/<%= details.report.id %>" class="btn btn-outline-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary px-4">Save Changes</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>

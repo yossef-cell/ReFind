@@ -1,0 +1,44 @@
+:root {
+  --refind-primary: #1b4965;
+  --refind-accent: #2d6a4f;
+  --refind-bg: #f8f9fa;
+}
+
+body {
+  background-color: var(--refind-bg);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+main {
+  flex: 1 0 auto;
+}
+
+.navbar-brand {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.hero-panel {
+  background: linear-gradient(135deg, #1b4965 0%, #245f82 100%);
+  color: #ffffff;
+  border-radius: 0.75rem;
+}
+
+.ai-disclaimer-banner {
+  background-color: #fff8e6;
+  border-left: 4px solid #d97706;
+}
+
+.report-card {
+  transition: box-shadow 0.15s ease-in-out;
+}
+
+.report-card:hover {
+  box-shadow: 0 0.25rem 0.75rem rgba(0, 0, 0, 0.08);
+}
+
+.score-badge {
+  font-variant-numeric: tabular-nums;
+}

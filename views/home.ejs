@@ -1,0 +1,95 @@
+<%- include('partials/header') %>
+
+<div class="hero-panel p-4 p-md-5 mb-4 shadow-sm">
+  <div class="row align-items-center">
+    <div class="col-lg-8">
+      <h1 class="display-5 fw-bold mb-3">ReFind: Lost &amp; Found for Physical &amp; Digital Assets</h1>
+      <p class="lead mb-4">
+        Report misplaced hardware, personal items, source code archives, or creative project files.
+        Our in-process matching engine ranks candidate Lost/Found pairs while keeping every ownership decision strictly in human hands.
+      </p>
+      <div class="d-flex flex-wrap gap-2">
+        <% if (currentUser) { %>
+          <a href="/reports" class="btn btn-light btn-lg fw-semibold">Browse &amp; Search Reports</a>
+          <a href="/reports/create" class="btn btn-outline-light btn-lg">Submit Lost / Found Report</a>
+        <% } else { %>
+          <a href="/account/login" class="btn btn-light btn-lg fw-semibold">Sign in to Search &amp; Report</a>
+          <a href="/account/register" class="btn btn-outline-light btn-lg">Create an Account</a>
+        <% } %>
+      </div>
+    </div>
+    <div class="col-lg-4 mt-4 mt-lg-0">
+      <div class="bg-white text-dark rounded p-3 shadow-sm">
+        <h2 class="h6 text-uppercase text-muted mb-3">Platform Snapshot</h2>
+        <div class="row g-2 text-center">
+          <div class="col-6">
+            <div class="p-2 border rounded">
+              <div class="fs-4 fw-bold text-primary"><%= stats.activeReports %></div>
+              <div class="small text-muted">Active Reports</div>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="p-2 border rounded">
+              <div class="fs-4 fw-bold text-success"><%= stats.recoveredCount %></div>
+              <div class="small text-muted">Recovered</div>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="p-2 border rounded">
+              <div class="fs-5 fw-semibold"><%= stats.physicalCount %></div>
+              <div class="small text-muted">Physical Assets</div>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="p-2 border rounded">
+              <div class="fs-5 fw-semibold"><%= stats.digitalCount %></div>
+              <div class="small text-muted">Digital Assets</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="ai-disclaimer-banner p-3 rounded mb-4">
+  <strong>Human-Verified Governance:</strong>
+  AI matching runs privately in-process and only suggests ranked candidates (<em>"AI suggestion - not proof of ownership"</em>).
+  It never proves ownership, never approves claims, and never marks a report as Recovered.
+</div>
+
+<div class="row g-4">
+  <div class="col-md-4">
+    <div class="card h-100 shadow-sm">
+      <div class="card-body">
+        <h3 class="h5 card-title">1. Report Physical or Digital Assets</h3>
+        <p class="card-text text-muted">
+          Log Lost or Found reports with structured fields for physical hardware (brand, model, serial, marks)
+          or digital assets (filename, technology, repo URL). Digital Lost reports never require uploading the original file.
+        </p>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card h-100 shadow-sm">
+      <div class="card-body">
+        <h3 class="h5 card-title">2. In-Process AI Match Suggestions</h3>
+        <p class="card-text text-muted">
+          Lost reports are compared only against Found reports of the same asset type using transparent factor scoring—with zero external AI calls and zero exposure of personal emails or phones.
+        </p>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card h-100 shadow-sm">
+      <div class="card-body">
+        <h3 class="h5 card-title">3. Audited Claim Verification</h3>
+        <p class="card-text text-muted">
+          Claimants submit ownership descriptions and supporting evidence on Found reports. Designated Reviewers verify evidence by hand before marking any asset Recovered.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%- include('partials/footer') %>
