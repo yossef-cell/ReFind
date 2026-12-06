@@ -116,21 +116,51 @@
       </div>
     <% } %>
 
-    <% if (details.attachments.length > 0) { %>
-      <div class="mt-4">
-        <h2 class="h6 text-muted fw-semibold mb-2">Attachments</h2>
-        <ul class="list-group list-group-flush">
-          <% details.attachments.forEach((att) => { %>
-            <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
-              <span>
-                <span class="fw-medium"><%= att.file.originalFileName %></span>
-                <span class="text-muted small ms-1 rf-tabular">(<%= Math.round(att.file.fileSize / 1024) %> KB)</span>
-              </span>
-              <a href="/files/<%= att.file.id %>" class="btn btn-outline-primary btn-sm">Download</a>
-            </li>
-          <% }) %>
-        </ul>
-      </div>
+    <% if (details.attachments.length > 0) {
+      const imageAttachments = details.attachments.filter((a) => a.file.contentType && a.file.contentType.startsWith('image/'));
+      const otherAttachments = details.attachments.filter((a) => !a.file.contentType || !a.file.contentType.startsWith('image/'));
+    %>
+      <% if (imageAttachments.length > 0) { %>
+        <div class="mt-4">
+          <h2 class="h6 text-muted fw-semibold mb-2 rf-tabular">Photos (<%= imageAttachments.length %>)</h2>
+          <div class="rf-gallery-grid">
+            <% imageAttachments.forEach((att) => { %>
+              <div class="rf-gallery-card">
+                <button
+                  type="button"
+                  class="rf-gallery-img-btn"
+                  data-rf-lightbox-src="/files/<%= att.file.id %>?inline=1"
+                  data-rf-lightbox-name="<%= att.file.originalFileName %>"
+                  data-rf-lightbox-download="/files/<%= att.file.id %>"
+                >
+                  <img src="/files/<%= att.file.id %>?inline=1" alt="<%= att.file.originalFileName %>" class="rf-gallery-img" loading="lazy" />
+                </button>
+                <div class="p-2 d-flex justify-content-between align-items-center gap-1 small">
+                  <span class="text-truncate" title="<%= att.file.originalFileName %>"><%= att.file.originalFileName %></span>
+                  <a href="/files/<%= att.file.id %>" class="text-decoration-none fw-medium flex-shrink-0">Save</a>
+                </div>
+              </div>
+            <% }) %>
+          </div>
+        </div>
+      <% } %>
+
+      <% if (otherAttachments.length > 0) { %>
+        <div class="mt-4">
+          <h2 class="h6 text-muted fw-semibold mb-2">Attachments</h2>
+          <ul class="list-group list-group-flush">
+            <% otherAttachments.forEach((att) => { %>
+              <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                <span>
+                  <span class="fw-medium"><%= att.file.originalFileName %></span>
+                  <span class="text-muted small ms-1 rf-tabular">(<%= Math.max(1, Math.round(att.file.fileSize / 1024)) %> KB)</span>
+                </span>
+                <a href="/files/<%= att.file.id %>" class="btn btn-outline-primary btn-sm">Download</a>
+              </li>
+            <% }) %>
+          </ul>
+        </div>
+      <% } %>
     <% } %>
 
     <% if (!isOwner) { %>
@@ -251,5 +281,23 @@
     </div>
   </div>
 <% } %>
+
+  <div class="modal fade" id="rfImageLightbox" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content" style="border-radius: var(--rf-radius-md); border: 1px solid var(--rf-border);">
+        <div class="modal-header border-bottom">
+          <h2 class="modal-title h6 fw-semibold text-truncate" id="rfLightboxCaption">Photo Preview</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body text-center p-3">
+          <img id="rfLightboxImg" src="" alt="Preview" class="img-fluid rounded" style="max-height: 70vh;" />
+        </div>
+        <div class="modal-footer border-top">
+          <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+          <a id="rfLightboxDownload" href="#" class="btn btn-primary btn-sm">Download Original</a>
+        </div>
+      </div>
+    </div>
+  </div>
 
 <%- include('../partials/footer') %>

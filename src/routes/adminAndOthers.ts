@@ -253,10 +253,20 @@ filesRouter.get('/:id', async (req: AuthenticatedRequest, res) => {
         message: 'Requested file does not exist.',
       });
     }
+    const safeInlineImages = new Set([
+      'image/jpeg',
+      'image/png',
+      'image/webp',
+      'image/gif',
+    ]);
+    const isInlineImage =
+      req.query.inline === '1' && safeInlineImages.has(result.file.contentType);
+
     res.setHeader('Content-Type', result.file.contentType);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader(
       'Content-Disposition',
-      `attachment; filename="${result.file.originalFileName.replace(/"/g, '')}"`,
+      `${isInlineImage ? 'inline' : 'attachment'}; filename="${result.file.originalFileName.replace(/"/g, '')}"`,
     );
     return res.send(result.buffer);
   } catch (err: any) {

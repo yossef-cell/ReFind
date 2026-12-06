@@ -30,6 +30,20 @@ const upload = multer({
   },
 });
 
+const reportUpload = upload.fields([
+  { name: "attachments", maxCount: 5 },
+  { name: "attachment", maxCount: 1 },
+]);
+
+function extractUploadedFiles(req: AuthenticatedRequest): Express.Multer.File[] {
+  const filesObj = req.files as Record<string, Express.Multer.File[]> | undefined;
+  if (!filesObj) return req.file ? [req.file] : [];
+  return [
+    ...(filesObj.attachments || []),
+    ...(filesObj.attachment || []),
+  ];
+}
+
 // Rule 1: Login required for everything except Home, Login, Register, Forgot password (search included)
 reportsRouter.use(requireAuth);
 
@@ -124,7 +138,7 @@ reportsRouter.get("/create", (req: AuthenticatedRequest, res) => {
 
 reportsRouter.post(
   "/create",
-  upload.single("attachment"),
+  reportUpload,
   verifyCsrf,
   async (req: AuthenticatedRequest, res) => {
     const categories = Array.from(store.categories.values()).filter(
@@ -172,12 +186,12 @@ reportsRouter.post(
             : undefined,
       });
 
-      if (req.file) {
+      for (const file of extractUploadedFiles(req)) {
         const stored = await fileStorageService.uploadFile(
           req.currentUser!.id,
-          req.file.originalname,
-          req.file.mimetype,
-          req.file.buffer,
+          file.originalname,
+          file.mimetype,
+          file.buffer,
         );
         await reportService.attachFile(report.id, stored.id);
       }
@@ -305,6 +319,7 @@ reportsRouter.get("/:id/edit", async (req: AuthenticatedRequest, res) => {
 
 reportsRouter.post(
   "/:id/edit",
+  reportUpload,
   verifyCsrf,
   async (req: AuthenticatedRequest, res) => {
     const details = await reportService.getReport(String(req.params.id));
@@ -349,6 +364,30 @@ reportsRouter.post(
               }
             : undefined,
       });
+
+      const removeIdsRaw = req.body.removeAttachmentIds;
+      const removeIds = Array.isArray(removeIdsRaw)
+        ? removeIdsRaw.map(String)
+        : removeIdsRaw
+          ? [String(removeIdsRaw)]
+          : [];
+      for (const attId of removeIds) {
+        await reportService.removeAttachment(
+          details.report.id,
+          attId,
+          req.currentUser!.id,
+        );
+      }
+
+      for (const file of extractUploadedFiles(req)) {
+        const stored = await fileStorageService.uploadFile(
+          req.currentUser!.id,
+          file.originalname,
+          file.mimetype,
+          file.buffer,
+        );
+        await reportService.attachFile(details.report.id, stored.id);
+      }
 
       await matchingService.generateMatches(details.report.id);
       setFlash(req, res, "success", "Report updated successfully.");

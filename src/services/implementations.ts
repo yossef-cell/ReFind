@@ -46,6 +46,7 @@ const ALLOWED_EXTENSIONS = new Set([
   ".jpeg",
   ".png",
   ".webp",
+  ".gif",
   ".pdf",
   ".txt",
   ".md",
@@ -257,8 +258,12 @@ export class FileStorageService implements IFileStorageService {
     }
 
     const storageKey = `${crypto.randomUUID()}${ext}`;
-    await fs.mkdir(STORAGE_ROOT, { recursive: true });
-    await fs.writeFile(path.join(STORAGE_ROOT, storageKey), buffer);
+    try {
+      await fs.mkdir(STORAGE_ROOT, { recursive: true });
+      await fs.writeFile(path.join(STORAGE_ROOT, storageKey), buffer);
+    } catch {
+      // Fallback gracefully when running on ephemeral/read-only filesystems; store.fileBlobs holds buffer in memory
+    }
 
     const stored: StoredFile = {
       id: crypto.randomUUID(),
@@ -466,6 +471,33 @@ export class ReportService implements IReportService {
     };
     store.reportAttachments.set(attachment.id, attachment);
     return attachment;
+  }
+
+  async removeAttachment(
+    reportId: string,
+    attachmentId: string,
+    actorUserId: string,
+  ): Promise<void> {
+    const report = store.reports.get(reportId);
+    const att = store.reportAttachments.get(attachmentId);
+    if (!report || !att || att.reportId !== reportId) return;
+
+    const actor = store.users.get(actorUserId);
+    const isPrivileged =
+      actor?.role === UserRole.Reviewer ||
+      actor?.role === UserRole.Administrator;
+    if (report.userId !== actorUserId && !isPrivileged) {
+      throw new Error("Unauthorized to remove attachments from this report.");
+    }
+
+    store.reportAttachments.delete(attachmentId);
+    await this.auditService.log(
+      actorUserId,
+      "ReportAttachmentRemoved",
+      "Report",
+      reportId,
+      `Removed attachment ${attachmentId}`,
+    );
   }
 
   async updateReport(

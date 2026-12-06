@@ -16,7 +16,7 @@
           <div class="alert alert-danger"><%= error %></div>
         <% } %>
 
-        <form method="post" action="/reports/<%= details.report.id %>/edit">
+        <form method="post" action="/reports/<%= details.report.id %>/edit" enctype="multipart/form-data">
           <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
 
           <div class="row g-3 mb-3">
@@ -117,6 +117,49 @@
               </div>
             </div>
           <% } %>
+
+          <% if (details.attachments.length > 0) { %>
+            <div class="mb-4">
+              <div class="form-label">Existing Photos &amp; Attachments</div>
+              <div class="rf-preview-grid">
+                <% details.attachments.forEach((att) => {
+                  const isImg = att.file.contentType && att.file.contentType.startsWith('image/');
+                %>
+                  <div class="rf-preview-item">
+                    <% if (isImg) { %>
+                      <img src="/files/<%= att.file.id %>?inline=1" alt="<%= att.file.originalFileName %>" class="rf-preview-thumb" />
+                    <% } else { %>
+                      <div class="rf-preview-thumb">FILE</div>
+                    <% } %>
+                    <div class="rf-preview-meta">
+                      <div class="rf-preview-name" title="<%= att.file.originalFileName %>"><%= att.file.originalFileName %></div>
+                      <label class="form-check-label d-flex align-items-center gap-1 mt-1 small text-danger" style="cursor: pointer;">
+                        <input type="checkbox" class="form-check-input mt-0" name="removeAttachmentIds" value="<%= att.attachment.id %>" />
+                        <span>Remove</span>
+                      </label>
+                    </div>
+                  </div>
+                <% }) %>
+              </div>
+            </div>
+          <% } %>
+
+          <div class="mb-4" data-rf-upload>
+            <label for="editAttachments" class="form-label">Add More Photos or Attachments (up to 5 files, max 5 MB each)</label>
+            <div class="rf-upload-zone">
+              <input
+                type="file"
+                id="editAttachments"
+                name="attachments"
+                class="rf-upload-input"
+                accept="image/*,.jpg,.jpeg,.png,.webp,.gif,.pdf,.txt,.md,.json,.zip"
+                multiple
+              />
+              <div class="fw-medium small">Click to add photos or drag &amp; drop here</div>
+              <div class="text-muted small mt-1">Allowed: JPG, PNG, WEBP, GIF, PDF, TXT, MD, JSON, ZIP</div>
+            </div>
+            <div class="rf-preview-grid mt-3 d-none"></div>
+          </div>
 
           <div class="d-flex justify-content-end gap-2 pt-2 border-top">
             <a href="/reports/<%= details.report.id %>" class="btn btn-outline-secondary">Cancel</a>

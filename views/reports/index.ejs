@@ -1,74 +1,117 @@
 <%- include('../partials/header') %>
 
-<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+<%
+  const activeFilterCount = [
+    filters.query,
+    filters.type,
+    filters.assetType,
+    filters.categoryId,
+    filters.status,
+    filters.dateFrom,
+    filters.dateTo,
+    filters.mine ? 'mine' : ''
+  ].filter(Boolean).length;
+%>
+
+<div class="rf-page-header d-flex flex-wrap justify-content-between align-items-end mb-4 gap-3">
   <div>
-    <h1 class="h3 mb-1"><%= title %></h1>
-    <p class="text-muted small mb-0 rf-tabular">Showing <%= result.items.length %> of <%= result.totalCount %> report(s)</p>
+    <h1 class="h3 fw-bold mb-1"><%= title %></h1>
+    <p class="text-muted small mb-0 rf-tabular">
+      Showing <strong><%= result.items.length %></strong> of <strong><%= result.totalCount %></strong> report(s)
+      <% if (activeFilterCount > 0) { %>
+        <span class="rf-meta-sep mx-1" aria-hidden="true">&middot;</span>
+        <span><%= activeFilterCount %> active filter<%= activeFilterCount > 1 ? 's' : '' %></span>
+      <% } %>
+    </p>
   </div>
-  <div class="d-flex flex-wrap gap-2">
-    <a href="/reports<%= filters.mine ? '' : '?mine=true' %>" class="btn btn-outline-secondary">
+  <div class="d-flex flex-wrap align-items-center gap-2">
+    <a href="/reports<%= filters.mine ? '' : '?mine=true' %>" class="btn btn-outline-secondary px-3">
       <%= filters.mine ? 'All Reports' : 'My Reports Only' %>
     </a>
-    <a href="/reports/create" class="btn btn-primary">+ New Report</a>
+    <a href="/reports/create" class="btn btn-primary px-3 d-inline-flex align-items-center gap-1">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 5v14"></path>
+        <path d="M5 12h14"></path>
+      </svg>
+      <span>New Report</span>
+    </a>
   </div>
 </div>
 
-<form method="get" action="/reports" class="card mb-4">
-  <div class="card-body p-3 p-md-4">
-    <% if (filters.mine) { %>
-      <input type="hidden" name="mine" value="true" />
-    <% } %>
+<form method="get" action="/reports" class="rf-filter-panel p-3 p-md-4 mb-4">
+  <% if (filters.mine) { %>
+    <input type="hidden" name="mine" value="true" />
+  <% } %>
+  <div class="row g-3 align-items-end">
+    <div class="col-lg-4 col-md-12">
+      <label class="rf-filter-label" for="searchQuery">Keyword Search</label>
+      <div class="rf-search-field">
+        <span class="rf-search-icon" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="m20 20-3.5-3.5"></path>
+          </svg>
+        </span>
+        <input
+          type="text"
+          id="searchQuery"
+          name="q"
+          class="form-control"
+          placeholder="Title, brand, serial, filename, repo..."
+          value="<%= filters.query %>"
+        />
+      </div>
+    </div>
+    <div class="col-6 col-md-3 col-lg-2">
+      <label class="rf-filter-label" for="filterType">Report Type</label>
+      <select id="filterType" name="type" class="form-select">
+        <option value="">All Types</option>
+        <% Object.values(ReportType).forEach((t) => { %>
+          <option value="<%= t %>" <%= filters.type === t ? 'selected' : '' %>><%= t %></option>
+        <% }) %>
+      </select>
+    </div>
+    <div class="col-6 col-md-3 col-lg-2">
+      <label class="rf-filter-label" for="filterAsset">Asset Type</label>
+      <select id="filterAsset" name="assetType" class="form-select">
+        <option value="">All Assets</option>
+        <% Object.values(AssetType).forEach((a) => { %>
+          <option value="<%= a %>" <%= filters.assetType === a ? 'selected' : '' %>><%= a %></option>
+        <% }) %>
+      </select>
+    </div>
+    <div class="col-6 col-md-3 col-lg-2">
+      <label class="rf-filter-label" for="filterCategory">Category</label>
+      <select id="filterCategory" name="categoryId" class="form-select">
+        <option value="">All Categories</option>
+        <% categories.forEach((c) => { %>
+          <option value="<%= c.id %>" <%= filters.categoryId === c.id ? 'selected' : '' %>><%= c.name %></option>
+        <% }) %>
+      </select>
+    </div>
+    <div class="col-6 col-md-3 col-lg-2">
+      <label class="rf-filter-label" for="filterStatus">Status</label>
+      <select id="filterStatus" name="status" class="form-select">
+        <option value="">All Statuses</option>
+        <% Object.values(ReportStatus).forEach((s) => { %>
+          <option value="<%= s %>" <%= filters.status === s ? 'selected' : '' %>><%= s %></option>
+        <% }) %>
+      </select>
+    </div>
+  </div>
+
+  <div class="rf-filter-divider mt-3">
     <div class="row g-3 align-items-end">
-      <div class="col-md-4">
-        <label class="form-label" for="searchQuery">Keyword Search</label>
-        <input type="text" id="searchQuery" name="q" class="form-control" placeholder="Title, brand, serial, filename, repo..." value="<%= filters.query %>" />
-      </div>
-      <div class="col-6 col-md-2">
-        <label class="form-label" for="filterType">Report Type</label>
-        <select id="filterType" name="type" class="form-select">
-          <option value="">All Types</option>
-          <% Object.values(ReportType).forEach((t) => { %>
-            <option value="<%= t %>" <%= filters.type === t ? 'selected' : '' %>><%= t %></option>
-          <% }) %>
-        </select>
-      </div>
-      <div class="col-6 col-md-2">
-        <label class="form-label" for="filterAsset">Asset Type</label>
-        <select id="filterAsset" name="assetType" class="form-select">
-          <option value="">All Assets</option>
-          <% Object.values(AssetType).forEach((a) => { %>
-            <option value="<%= a %>" <%= filters.assetType === a ? 'selected' : '' %>><%= a %></option>
-          <% }) %>
-        </select>
-      </div>
-      <div class="col-6 col-md-2">
-        <label class="form-label" for="filterCategory">Category</label>
-        <select id="filterCategory" name="categoryId" class="form-select">
-          <option value="">All Categories</option>
-          <% categories.forEach((c) => { %>
-            <option value="<%= c.id %>" <%= filters.categoryId === c.id ? 'selected' : '' %>><%= c.name %></option>
-          <% }) %>
-        </select>
-      </div>
-      <div class="col-6 col-md-2">
-        <label class="form-label" for="filterStatus">Status</label>
-        <select id="filterStatus" name="status" class="form-select">
-          <option value="">All Statuses</option>
-          <% Object.values(ReportStatus).forEach((s) => { %>
-            <option value="<%= s %>" <%= filters.status === s ? 'selected' : '' %>><%= s %></option>
-          <% }) %>
-        </select>
-      </div>
       <div class="col-6 col-md-3">
-        <label class="form-label small" for="dateFrom">From Date</label>
+        <label class="rf-filter-label" for="dateFrom">From Date</label>
         <input type="date" id="dateFrom" name="dateFrom" class="form-control form-control-sm" value="<%= filters.dateFrom %>" />
       </div>
       <div class="col-6 col-md-3">
-        <label class="form-label small" for="dateTo">To Date</label>
+        <label class="rf-filter-label" for="dateTo">To Date</label>
         <input type="date" id="dateTo" name="dateTo" class="form-control form-control-sm" value="<%= filters.dateTo %>" />
       </div>
       <div class="col-md-3">
-        <label class="form-label small" for="sortBy">Sort Results</label>
+        <label class="rf-filter-label" for="sortBy">Sort Results</label>
         <select id="sortBy" name="sortBy" class="form-select form-select-sm">
           <option value="newest" <%= filters.sortBy === 'newest' ? 'selected' : '' %>>Newest First</option>
           <option value="oldest" <%= filters.sortBy === 'oldest' ? 'selected' : '' %>>Oldest First</option>
@@ -76,8 +119,8 @@
           <option value="title_desc" <%= filters.sortBy === 'title_desc' ? 'selected' : '' %>>Title (Z-A)</option>
         </select>
       </div>
-      <div class="col-md-3 d-flex justify-content-end gap-2">
-        <a href="/reports" class="btn btn-outline-secondary btn-sm">Clear</a>
+      <div class="col-md-3 d-flex justify-content-md-end align-items-center gap-2">
+        <a href="/reports" class="btn btn-outline-secondary btn-sm px-3">Clear</a>
         <button type="submit" class="btn btn-primary btn-sm px-4">Search</button>
       </div>
     </div>
@@ -86,10 +129,19 @@
 
 <% if (result.items.length === 0) { %>
   <div class="card">
-    <div class="card-body text-center py-5">
-      <p class="text-muted mb-3">No reports matched your search criteria.</p>
-      <a href="/reports" class="btn btn-outline-secondary btn-sm me-2">Reset Filters</a>
-      <a href="/reports/create" class="btn btn-primary btn-sm">Submit a Report</a>
+    <div class="card-body text-center py-5 px-4">
+      <div class="rf-empty-icon" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="7"></circle>
+          <path d="m20 20-3.5-3.5"></path>
+        </svg>
+      </div>
+      <h2 class="h6 fw-semibold mb-1">No matching reports found</h2>
+      <p class="text-muted small mb-4">Try clearing active filters or broaden your search keywords.</p>
+      <div class="d-flex justify-content-center gap-2">
+        <a href="/reports" class="btn btn-outline-secondary btn-sm px-3">Reset Filters</a>
+        <a href="/reports/create" class="btn btn-primary btn-sm px-3">Submit a Report</a>
+      </div>
     </div>
   </div>
 <% } else { %>
@@ -99,31 +151,77 @@
         ? 'rf-status-found'
         : (item.report.status === 'Active' ? 'rf-status-active' : 'rf-status-warn');
       const typeClass = item.report.type === 'Lost' ? 'rf-status-lost' : 'rf-status-found';
+      const firstImage = item.attachments.find((a) => a.file.contentType && a.file.contentType.startsWith('image/'));
+      const photoCount = item.attachments.filter((a) => a.file.contentType && a.file.contentType.startsWith('image/')).length;
+      const totalFiles = item.attachments.length;
+      const initials = (item.reporterDisplayName || 'U')
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((p) => p[0].toUpperCase())
+        .join('');
     %>
       <div class="col-md-6">
         <article class="card report-card h-100">
           <div class="card-body p-4 d-flex flex-column">
-            <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
-              <div class="rf-meta-line">
+            <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+              <div class="rf-meta-line min-w-0">
                 <span class="rf-status-tag <%= typeClass %>"><%= item.report.type %></span>
                 <span><%= item.report.assetType %></span>
                 <span class="rf-meta-sep" aria-hidden="true">&middot;</span>
-                <span><%= item.categoryName %></span>
+                <span class="text-truncate"><%= item.categoryName %></span>
               </div>
-              <span class="rf-status-tag <%= statusClass %>"><%= item.report.status %></span>
+              <span class="rf-status-tag <%= statusClass %> flex-shrink-0"><%= item.report.status %></span>
             </div>
 
-            <h2 class="h5 card-title mb-2">
-              <a href="/reports/<%= item.report.id %>" class="text-decoration-none"><%= item.report.title %></a>
-            </h2>
+            <div class="d-flex gap-3 align-items-start flex-grow-1 mb-3">
+              <div class="flex-grow-1 min-w-0">
+                <h2 class="rf-report-title card-title mb-2">
+                  <a href="/reports/<%= item.report.id %>" class="text-decoration-none"><%= item.report.title %></a>
+                </h2>
+                <p class="text-muted small rf-report-excerpt mb-0">
+                  <%= item.report.description %>
+                </p>
+              </div>
+              <% if (firstImage) { %>
+                <a href="/reports/<%= item.report.id %>" class="rf-card-thumb-wrap" aria-label="View photos for <%= item.report.title %>">
+                  <img src="/files/<%= firstImage.file.id %>?inline=1" alt="<%= item.report.title %>" class="rf-card-thumb" loading="lazy" />
+                  <% if (photoCount > 1) { %>
+                    <span class="rf-card-thumb-count">+<%= photoCount - 1 %></span>
+                  <% } %>
+                </a>
+              <% } %>
+            </div>
 
-            <p class="text-muted small flex-grow-1 mb-3">
-              <%= item.report.description.length > 145 ? item.report.description.slice(0, 145) + '...' : item.report.description %>
-            </p>
+            <div class="rf-meta-line mb-3">
+              <% if (item.report.eventDate) { %>
+                <span class="rf-tabular"><%= item.report.eventDate %></span>
+                <span class="rf-meta-sep" aria-hidden="true">&middot;</span>
+              <% } %>
+              <span><%= item.report.locationText || 'Location unspecified' %></span>
+              <% if (photoCount > 0) { %>
+                <span class="rf-meta-sep" aria-hidden="true">&middot;</span>
+                <span class="rf-tabular"><%= photoCount %> photo<%= photoCount > 1 ? 's' : '' %></span>
+              <% } else if (totalFiles > 0) { %>
+                <span class="rf-meta-sep" aria-hidden="true">&middot;</span>
+                <span class="rf-tabular"><%= totalFiles %> file<%= totalFiles > 1 ? 's' : '' %></span>
+              <% } %>
+            </div>
 
-            <div class="rf-meta-line border-top pt-3 mt-auto justify-content-between">
-              <span>Reporter: <strong class="text-body fw-medium"><%= item.reporterDisplayName %></strong></span>
-              <span><%= item.report.locationText || 'No location specified' %></span>
+            <div class="d-flex justify-content-between align-items-center gap-2 border-top pt-3 mt-auto">
+              <div class="d-flex align-items-center gap-2 min-w-0">
+                <span class="rf-avatar-badge" aria-hidden="true"><%= initials %></span>
+                <span class="small text-muted text-truncate">
+                  <strong class="text-body fw-medium"><%= item.reporterDisplayName %></strong>
+                </span>
+              </div>
+              <a href="/reports/<%= item.report.id %>" class="rf-card-cta">
+                <span>View details</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M5 12h14"></path>
+                  <path d="m12 5 7 7-7 7"></path>
+                </svg>
+              </a>
             </div>
           </div>
         </article>
