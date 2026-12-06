@@ -1,8 +1,8 @@
 <%- include('../partials/header') %>
 
-<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
   <div>
-    <h1 class="h3 mb-0">Reviewer Claim &amp; Moderation Queue</h1>
+    <h1 class="h3 mb-1">Reviewer Claim &amp; Moderation Queue</h1>
     <p class="text-muted small mb-0">Verify ownership evidence manually, resolve flagged reports, and confirm recoveries.</p>
   </div>
   <form method="get" action="/review" class="d-flex gap-2">
@@ -12,56 +12,71 @@
         <option value="<%= s %>" <%= filterStatus === s ? 'selected' : '' %>><%= s %></option>
       <% }) %>
     </select>
-    <button type="submit" class="btn btn-outline-primary btn-sm">Filter</button>
+    <button type="submit" class="btn btn-outline-primary btn-sm px-3">Filter</button>
   </form>
 </div>
 
 <% if (result.items.length === 0) { %>
-  <div class="alert alert-light border text-center py-5">No claims found in this queue.</div>
+  <div class="card mb-4">
+    <div class="card-body text-center py-5 text-muted">
+      No claims found in this queue.
+    </div>
+  </div>
 <% } else { %>
-  <div class="table-responsive card shadow-sm mb-4">
-    <table class="table table-hover mb-0 align-middle">
-      <thead class="table-light">
-        <tr>
-          <th>Found Report</th>
-          <th>Claimant</th>
-          <th>Status</th>
-          <th>Evidence</th>
-          <th>Submitted</th>
-          <th></th>
-        </tr>
-      </thead>
-      <tbody>
-        <% result.items.forEach((item) => { %>
+  <div class="card mb-4 overflow-hidden">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle">
+        <thead>
           <tr>
-            <td>
-              <a href="/reports/<%= item.foundReport.report.id %>" class="text-decoration-none fw-semibold"><%= item.foundReport.report.title %></a>
-              <div class="small text-muted"><%= item.foundReport.report.assetType %> &bull; <%= item.foundReport.categoryName %></div>
-            </td>
-            <td><%= item.claimantDisplayName %></td>
-            <td><span class="badge bg-secondary"><%= item.claim.claimStatus %></span></td>
-            <td><%= item.evidences.length %> file(s)</td>
-            <td class="small text-muted"><%= new Date(item.claim.submittedAt).toLocaleDateString() %></td>
-            <td class="text-end">
-              <a href="/claims/<%= item.claim.id %>" class="btn btn-primary btn-sm">Review</a>
-            </td>
+            <th>Found Report</th>
+            <th>Claimant</th>
+            <th>Status</th>
+            <th>Evidence</th>
+            <th>Submitted</th>
+            <th class="text-end">Action</th>
           </tr>
-        <% }) %>
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          <% result.items.forEach((item) => {
+            const st = item.claim.claimStatus;
+            const stClass = st === 'Completed' || st === 'Approved'
+              ? 'rf-status-found'
+              : (st === 'Rejected' || st === 'Cancelled' ? 'rf-status-lost' : 'rf-status-warn');
+          %>
+            <tr>
+              <td>
+                <a href="/reports/<%= item.foundReport.report.id %>" class="text-decoration-none fw-semibold"><%= item.foundReport.report.title %></a>
+                <div class="rf-meta-line mt-1">
+                  <span><%= item.foundReport.report.assetType %></span>
+                  <span class="rf-meta-sep" aria-hidden="true">&middot;</span>
+                  <span><%= item.foundReport.categoryName %></span>
+                </div>
+              </td>
+              <td><%= item.claimantDisplayName %></td>
+              <td><span class="rf-status-tag <%= stClass %>"><%= st %></span></td>
+              <td class="rf-tabular"><%= item.evidences.length %> file(s)</td>
+              <td class="small text-muted rf-tabular"><%= new Date(item.claim.submittedAt).toLocaleDateString() %></td>
+              <td class="text-end">
+                <a href="/claims/<%= item.claim.id %>" class="btn btn-primary btn-sm">Review</a>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
   </div>
 <% } %>
 
-<div class="card shadow-sm">
-  <div class="card-header bg-white d-flex justify-content-between align-items-center">
-    <h2 class="h6 mb-0">Flagged Reports Moderation (<%= openFlags.length %> open)</h2>
+<div class="card overflow-hidden">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <h2 class="h6 mb-0 fw-semibold rf-tabular">Flagged Reports Moderation (<%= openFlags.length %> open)</h2>
   </div>
   <% if (openFlags.length === 0) { %>
-    <div class="card-body text-muted small">No open report flags requiring moderation.</div>
+    <div class="card-body text-muted small p-4">No open report flags requiring moderation.</div>
   <% } else { %>
     <div class="table-responsive">
-      <table class="table table-sm mb-0 align-middle">
-        <thead class="table-light">
+      <table class="table table-sm align-middle">
+        <thead>
           <tr>
             <th>Report</th>
             <th>Flagged By</th>
@@ -73,15 +88,15 @@
         <tbody>
           <% openFlags.forEach((item) => { %>
             <tr>
-              <td><a href="/reports/<%= item.flag.reportId %>"><%= item.reportTitle %></a></td>
+              <td><a href="/reports/<%= item.flag.reportId %>" class="text-decoration-none fw-medium"><%= item.reportTitle %></a></td>
               <td><%= item.flaggedBy %></td>
               <td class="small"><%= item.flag.reason %></td>
-              <td><span class="badge bg-light text-dark border"><%= item.reportStatus %></span></td>
+              <td><span class="rf-status-tag rf-status-neutral"><%= item.reportStatus %></span></td>
               <td class="text-end">
-                <form method="post" action="/review/flags/<%= item.flag.id %>/resolve" class="d-inline">
+                <form method="post" action="/review/flags/<%= item.flag.id %>/resolve" class="d-inline-flex gap-1">
                   <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
-                  <button type="submit" name="action" value="hide" class="btn btn-danger btn-sm">Hide Report</button>
-                  <button type="submit" name="action" value="dismiss" class="btn btn-outline-secondary btn-sm">Dismiss Flag</button>
+                  <button type="submit" name="action" value="hide" class="btn btn-outline-danger btn-sm">Hide Report</button>
+                  <button type="submit" name="action" value="dismiss" class="btn btn-outline-secondary btn-sm">Dismiss</button>
                 </form>
               </td>
             </tr>

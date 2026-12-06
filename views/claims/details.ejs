@@ -1,22 +1,29 @@
 <%- include('../partials/header') %>
 
 <div class="mb-3">
-  <a href="<%= isPrivileged ? '/review' : '/claims' %>" class="text-decoration-none small">&larr; Back to Claims</a>
+  <a href="<%= isPrivileged ? '/review' : '/claims' %>" class="text-decoration-none small fw-medium">&larr; Back to Claims</a>
 </div>
 
-<div class="card shadow-sm mb-4">
+<div class="card mb-4">
   <div class="card-body p-4">
-    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
       <div>
-        <span class="badge bg-<%= details.claim.claimStatus === 'Completed' || details.claim.claimStatus === 'Approved' ? 'success' : (details.claim.claimStatus === 'Rejected' || details.claim.claimStatus === 'Cancelled' ? 'danger' : 'warning text-dark') %> mb-2">
+        <%
+          const claimStatusClass = details.claim.claimStatus === 'Completed' || details.claim.claimStatus === 'Approved'
+            ? 'rf-status-found'
+            : (details.claim.claimStatus === 'Rejected' || details.claim.claimStatus === 'Cancelled' ? 'rf-status-lost' : 'rf-status-warn');
+        %>
+        <span class="rf-status-tag <%= claimStatusClass %> mb-2">
           Claim Status: <%= details.claim.claimStatus %>
         </span>
-        <h1 class="h4 mb-1">Claim for: <a href="/reports/<%= details.foundReport.report.id %>"><%= details.foundReport.report.title %></a></h1>
-        <div class="small text-muted">
-          Claimant: <strong><%= details.claimantDisplayName %></strong>
-          &bull; Submitted: <%= new Date(details.claim.submittedAt).toLocaleString() %>
+        <h1 class="h4 mb-2">Claim for: <a href="/reports/<%= details.foundReport.report.id %>" class="text-decoration-none"><%= details.foundReport.report.title %></a></h1>
+        <div class="rf-meta-line rf-tabular">
+          <span>Claimant: <strong class="text-body fw-medium"><%= details.claimantDisplayName %></strong></span>
+          <span class="rf-meta-sep" aria-hidden="true">&middot;</span>
+          <span>Submitted: <%= new Date(details.claim.submittedAt).toLocaleString() %></span>
           <% if (details.reviewerDisplayName) { %>
-            &bull; Reviewer: <strong><%= details.reviewerDisplayName %></strong>
+            <span class="rf-meta-sep" aria-hidden="true">&middot;</span>
+            <span>Reviewer: <strong class="text-body fw-medium"><%= details.reviewerDisplayName %></strong></span>
           <% } %>
         </div>
       </div>
@@ -29,26 +36,26 @@
       <% } %>
     </div>
 
-    <div class="mb-3">
-      <h2 class="h6 text-muted">Claimant Statement</h2>
-      <p class="mb-0"><%= details.claim.description %></p>
+    <div class="rf-inset-panel p-3 mb-3">
+      <h2 class="h6 text-muted fw-semibold mb-2">Claimant Statement</h2>
+      <p class="mb-0" style="max-width: 75ch;"><%= details.claim.description %></p>
     </div>
 
     <% if (details.lostReport) { %>
-      <div class="alert alert-light border small">
+      <div class="rf-inset-panel p-3 small mb-3">
         <strong>Linked Lost Report:</strong>
-        <a href="/reports/<%= details.lostReport.report.id %>"><%= details.lostReport.report.title %></a>
-        (Status: <%= details.lostReport.report.status %>)
+        <a href="/reports/<%= details.lostReport.report.id %>" class="text-decoration-none fw-medium"><%= details.lostReport.report.title %></a>
+        <span class="text-muted ms-1">(Status: <%= details.lostReport.report.status %>)</span>
       </div>
     <% } %>
 
-    <h2 class="h6 text-muted mt-4">Evidence Files (<%= details.evidences.length %>)</h2>
+    <h2 class="h6 text-muted fw-semibold mt-4 mb-2 rf-tabular">Evidence Files (<%= details.evidences.length %>)</h2>
     <% if (details.evidences.length === 0) { %>
       <p class="text-muted small">No evidence files uploaded yet.</p>
     <% } else { %>
-      <ul class="list-group mb-3">
+      <ul class="list-group list-group-flush mb-3">
         <% details.evidences.forEach((ev) => { %>
-          <li class="list-group-item d-flex justify-content-between align-items-center">
+          <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
             <div>
               <strong><%= ev.file.originalFileName %></strong>
               <% if (ev.evidence.description) { %>
@@ -62,7 +69,7 @@
     <% } %>
 
     <% if (isClaimant && details.claim.claimStatus !== ClaimStatus.Completed && details.claim.claimStatus !== ClaimStatus.Cancelled) { %>
-      <form method="post" action="/claims/<%= details.claim.id %>/evidence" enctype="multipart/form-data" class="border rounded p-3 bg-light mt-3">
+      <form method="post" action="/claims/<%= details.claim.id %>/evidence" enctype="multipart/form-data" class="rf-inset-panel p-3 mt-3">
         <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
         <div class="row g-2 align-items-center">
           <div class="col-md-5">
@@ -81,12 +88,13 @@
 </div>
 
 <% if (isPrivileged) { %>
-  <div class="card shadow-sm border-primary">
-    <div class="card-header bg-primary text-white">
-      <strong>Human Reviewer Decision Panel</strong>
+  <div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+      <h2 class="h6 mb-0 fw-semibold" style="color: var(--rf-primary);">Human Reviewer Decision Panel</h2>
+      <span class="small text-muted">Manual verification required</span>
     </div>
-    <div class="card-body">
-      <p class="small text-muted">
+    <div class="card-body p-4">
+      <p class="small text-muted mb-3">
         Business Rule: Only a human Reviewer or Administrator can approve claims and confirm an asset as Recovered.
       </p>
 

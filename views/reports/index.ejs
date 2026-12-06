@@ -1,11 +1,11 @@
 <%- include('../partials/header') %>
 
-<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
   <div>
-    <h1 class="h3 mb-0"><%= title %></h1>
-    <p class="text-muted small mb-0">Showing <%= result.items.length %> of <%= result.totalCount %> report(s)</p>
+    <h1 class="h3 mb-1"><%= title %></h1>
+    <p class="text-muted small mb-0 rf-tabular">Showing <%= result.items.length %> of <%= result.totalCount %> report(s)</p>
   </div>
-  <div class="d-flex gap-2">
+  <div class="d-flex flex-wrap gap-2">
     <a href="/reports<%= filters.mine ? '' : '?mine=true' %>" class="btn btn-outline-secondary">
       <%= filters.mine ? 'All Reports' : 'My Reports Only' %>
     </a>
@@ -13,114 +13,127 @@
   </div>
 </div>
 
-<form method="get" action="/reports" class="card card-body shadow-sm mb-4">
-  <% if (filters.mine) { %>
-    <input type="hidden" name="mine" value="true" />
-  <% } %>
-  <div class="row g-2 align-items-end">
-    <div class="col-md-4">
-      <label class="form-label small mb-1" for="searchQuery">Keyword Search</label>
-      <input type="text" id="searchQuery" name="q" class="form-control" placeholder="Title, brand, serial, filename, repo..." value="<%= filters.query %>" />
-    </div>
-    <div class="col-md-2">
-      <label class="form-label small mb-1" for="filterType">Report Type</label>
-      <select id="filterType" name="type" class="form-select">
-        <option value="">All Types</option>
-        <% Object.values(ReportType).forEach((t) => { %>
-          <option value="<%= t %>" <%= filters.type === t ? 'selected' : '' %>><%= t %></option>
-        <% }) %>
-      </select>
-    </div>
-    <div class="col-md-2">
-      <label class="form-label small mb-1" for="filterAsset">Asset Type</label>
-      <select id="filterAsset" name="assetType" class="form-select">
-        <option value="">All Assets</option>
-        <% Object.values(AssetType).forEach((a) => { %>
-          <option value="<%= a %>" <%= filters.assetType === a ? 'selected' : '' %>><%= a %></option>
-        <% }) %>
-      </select>
-    </div>
-    <div class="col-md-2">
-      <label class="form-label small mb-1" for="filterCategory">Category</label>
-      <select id="filterCategory" name="categoryId" class="form-select">
-        <option value="">All Categories</option>
-        <% categories.forEach((c) => { %>
-          <option value="<%= c.id %>" <%= filters.categoryId === c.id ? 'selected' : '' %>><%= c.name %></option>
-        <% }) %>
-      </select>
-    </div>
-    <div class="col-md-2">
-      <label class="form-label small mb-1" for="filterStatus">Status</label>
-      <select id="filterStatus" name="status" class="form-select">
-        <option value="">All Statuses</option>
-        <% Object.values(ReportStatus).forEach((s) => { %>
-          <option value="<%= s %>" <%= filters.status === s ? 'selected' : '' %>><%= s %></option>
-        <% }) %>
-      </select>
-    </div>
-    <div class="col-md-3">
-      <label class="form-label small mb-1" for="dateFrom">From Date</label>
-      <input type="date" id="dateFrom" name="dateFrom" class="form-control form-control-sm" value="<%= filters.dateFrom %>" />
-    </div>
-    <div class="col-md-3">
-      <label class="form-label small mb-1" for="dateTo">To Date</label>
-      <input type="date" id="dateTo" name="dateTo" class="form-control form-control-sm" value="<%= filters.dateTo %>" />
-    </div>
-    <div class="col-md-3">
-      <label class="form-label small mb-1" for="sortBy">Sort Results</label>
-      <select id="sortBy" name="sortBy" class="form-select form-select-sm">
-        <option value="newest" <%= filters.sortBy === 'newest' ? 'selected' : '' %>>Newest First</option>
-        <option value="oldest" <%= filters.sortBy === 'oldest' ? 'selected' : '' %>>Oldest First</option>
-        <option value="title_asc" <%= filters.sortBy === 'title_asc' ? 'selected' : '' %>>Title (A-Z)</option>
-        <option value="title_desc" <%= filters.sortBy === 'title_desc' ? 'selected' : '' %>>Title (Z-A)</option>
-      </select>
-    </div>
-    <div class="col-md-3 d-flex justify-content-end gap-2">
-      <a href="/reports" class="btn btn-outline-secondary btn-sm">Clear</a>
-      <button type="submit" class="btn btn-primary btn-sm px-4">Search</button>
+<form method="get" action="/reports" class="card mb-4">
+  <div class="card-body p-3 p-md-4">
+    <% if (filters.mine) { %>
+      <input type="hidden" name="mine" value="true" />
+    <% } %>
+    <div class="row g-3 align-items-end">
+      <div class="col-md-4">
+        <label class="form-label" for="searchQuery">Keyword Search</label>
+        <input type="text" id="searchQuery" name="q" class="form-control" placeholder="Title, brand, serial, filename, repo..." value="<%= filters.query %>" />
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label" for="filterType">Report Type</label>
+        <select id="filterType" name="type" class="form-select">
+          <option value="">All Types</option>
+          <% Object.values(ReportType).forEach((t) => { %>
+            <option value="<%= t %>" <%= filters.type === t ? 'selected' : '' %>><%= t %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label" for="filterAsset">Asset Type</label>
+        <select id="filterAsset" name="assetType" class="form-select">
+          <option value="">All Assets</option>
+          <% Object.values(AssetType).forEach((a) => { %>
+            <option value="<%= a %>" <%= filters.assetType === a ? 'selected' : '' %>><%= a %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label" for="filterCategory">Category</label>
+        <select id="filterCategory" name="categoryId" class="form-select">
+          <option value="">All Categories</option>
+          <% categories.forEach((c) => { %>
+            <option value="<%= c.id %>" <%= filters.categoryId === c.id ? 'selected' : '' %>><%= c.name %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label" for="filterStatus">Status</label>
+        <select id="filterStatus" name="status" class="form-select">
+          <option value="">All Statuses</option>
+          <% Object.values(ReportStatus).forEach((s) => { %>
+            <option value="<%= s %>" <%= filters.status === s ? 'selected' : '' %>><%= s %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="col-6 col-md-3">
+        <label class="form-label small" for="dateFrom">From Date</label>
+        <input type="date" id="dateFrom" name="dateFrom" class="form-control form-control-sm" value="<%= filters.dateFrom %>" />
+      </div>
+      <div class="col-6 col-md-3">
+        <label class="form-label small" for="dateTo">To Date</label>
+        <input type="date" id="dateTo" name="dateTo" class="form-control form-control-sm" value="<%= filters.dateTo %>" />
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small" for="sortBy">Sort Results</label>
+        <select id="sortBy" name="sortBy" class="form-select form-select-sm">
+          <option value="newest" <%= filters.sortBy === 'newest' ? 'selected' : '' %>>Newest First</option>
+          <option value="oldest" <%= filters.sortBy === 'oldest' ? 'selected' : '' %>>Oldest First</option>
+          <option value="title_asc" <%= filters.sortBy === 'title_asc' ? 'selected' : '' %>>Title (A-Z)</option>
+          <option value="title_desc" <%= filters.sortBy === 'title_desc' ? 'selected' : '' %>>Title (Z-A)</option>
+        </select>
+      </div>
+      <div class="col-md-3 d-flex justify-content-end gap-2">
+        <a href="/reports" class="btn btn-outline-secondary btn-sm">Clear</a>
+        <button type="submit" class="btn btn-primary btn-sm px-4">Search</button>
+      </div>
     </div>
   </div>
 </form>
 
 <% if (result.items.length === 0) { %>
-  <div class="alert alert-light border text-center py-5">
-    No reports matched your search criteria.
+  <div class="card">
+    <div class="card-body text-center py-5">
+      <p class="text-muted mb-3">No reports matched your search criteria.</p>
+      <a href="/reports" class="btn btn-outline-secondary btn-sm me-2">Reset Filters</a>
+      <a href="/reports/create" class="btn btn-primary btn-sm">Submit a Report</a>
+    </div>
   </div>
 <% } else { %>
   <div class="row g-3">
-    <% result.items.forEach((item) => { %>
+    <% result.items.forEach((item) => {
+      const statusClass = item.report.status === 'Recovered'
+        ? 'rf-status-found'
+        : (item.report.status === 'Active' ? 'rf-status-active' : 'rf-status-warn');
+      const typeClass = item.report.type === 'Lost' ? 'rf-status-lost' : 'rf-status-found';
+    %>
       <div class="col-md-6">
-        <div class="card report-card h-100 shadow-sm">
-          <div class="card-body d-flex flex-column">
-            <div class="d-flex justify-content-between align-items-start mb-2">
-              <div class="d-flex flex-wrap gap-1">
-                <span class="badge bg-<%= item.report.type === 'Lost' ? 'danger' : 'success' %>"><%= item.report.type %></span>
-                <span class="badge bg-<%= item.report.assetType === 'Physical' ? 'secondary' : 'info text-dark' %>"><%= item.report.assetType %></span>
-                <span class="badge bg-light text-dark border"><%= item.categoryName %></span>
+        <article class="card report-card h-100">
+          <div class="card-body p-4 d-flex flex-column">
+            <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+              <div class="rf-meta-line">
+                <span class="rf-status-tag <%= typeClass %>"><%= item.report.type %></span>
+                <span><%= item.report.assetType %></span>
+                <span class="rf-meta-sep" aria-hidden="true">&middot;</span>
+                <span><%= item.categoryName %></span>
               </div>
-              <span class="badge bg-<%= item.report.status === 'Recovered' ? 'success' : (item.report.status === 'Active' ? 'primary' : 'warning text-dark') %>">
-                <%= item.report.status %>
-              </span>
+              <span class="rf-status-tag <%= statusClass %>"><%= item.report.status %></span>
             </div>
-            <h2 class="h5 card-title">
+
+            <h2 class="h5 card-title mb-2">
               <a href="/reports/<%= item.report.id %>" class="text-decoration-none"><%= item.report.title %></a>
             </h2>
-            <p class="card-text text-muted small flex-grow-1">
-              <%= item.report.description.length > 140 ? item.report.description.slice(0, 140) + '...' : item.report.description %>
+
+            <p class="text-muted small flex-grow-1 mb-3">
+              <%= item.report.description.length > 145 ? item.report.description.slice(0, 145) + '...' : item.report.description %>
             </p>
-            <div class="small text-muted d-flex justify-content-between border-top pt-2 mt-2">
-              <span>Reporter: <%= item.reporterDisplayName %></span>
+
+            <div class="rf-meta-line border-top pt-3 mt-auto justify-content-between">
+              <span>Reporter: <strong class="text-body fw-medium"><%= item.reporterDisplayName %></strong></span>
               <span><%= item.report.locationText || 'No location specified' %></span>
             </div>
           </div>
-        </div>
+        </article>
       </div>
     <% }) %>
   </div>
 
   <% if (result.totalPages > 1) { %>
     <nav class="mt-4" aria-label="Reports pagination">
-      <ul class="pagination justify-content-center">
+      <ul class="pagination justify-content-center rf-tabular">
         <% for (let p = 1; p <= result.totalPages; p++) { %>
           <li class="page-item <%= p === result.page ? 'active' : '' %>">
             <a class="page-link" href="/reports?page=<%= p %>&q=<%= encodeURIComponent(filters.query) %>&type=<%= encodeURIComponent(filters.type) %>&assetType=<%= encodeURIComponent(filters.assetType) %>&categoryId=<%= encodeURIComponent(filters.categoryId) %>&status=<%= encodeURIComponent(filters.status) %>&dateFrom=<%= encodeURIComponent(filters.dateFrom) %>&dateTo=<%= encodeURIComponent(filters.dateTo) %>&sortBy=<%= encodeURIComponent(filters.sortBy) %><%= filters.mine ? '&mine=true' : '' %>"><%= p %></a>

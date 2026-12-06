@@ -80,6 +80,7 @@ export interface IReportService {
   updateReport(reportId: string, actorUserId: string, input: UpdateReportInput): Promise<Report>;
   getReport(reportId: string): Promise<ReportDetailsView | null>;
   searchReports(input: SearchReportsInput): Promise<PaginatedResult<ReportDetailsView>>;
+  deleteReport(reportId: string, actorUserId: string): Promise<void>;
 }
 
 export interface MatchSuggestionView {

@@ -1,7 +1,7 @@
-import crypto from 'node:crypto';
-import fs from 'node:fs/promises';
-import path from 'node:path';
-import { store } from '../data/store.js';
+import crypto from "node:crypto";
+import fs from "node:fs/promises";
+import path from "node:path";
+import { store } from "../data/store.js";
 import {
   AuditLog,
   Claim,
@@ -12,7 +12,7 @@ import {
   Report,
   ReportAttachment,
   StoredFile,
-} from '../domain/entities.js';
+} from "../domain/entities.js";
 import {
   AssetType,
   ClaimStatus,
@@ -22,7 +22,7 @@ import {
   ReportStatus,
   ReportType,
   UserRole,
-} from '../domain/enums.js';
+} from "../domain/enums.js";
 import {
   ClaimDetailsView,
   CreateReportInput,
@@ -39,23 +39,25 @@ import {
   SearchReportsInput,
   SubmitClaimInput,
   UpdateReportInput,
-} from './interfaces.js';
+} from "./interfaces.js";
 
 const ALLOWED_EXTENSIONS = new Set([
-  '.jpg',
-  '.jpeg',
-  '.png',
-  '.webp',
-  '.pdf',
-  '.txt',
-  '.md',
-  '.json',
-  '.zip',
+  ".jpg",
+  ".jpeg",
+  ".png",
+  ".webp",
+  ".pdf",
+  ".txt",
+  ".md",
+  ".json",
+  ".zip",
 ]);
 
-const MAX_UPLOAD_SIZE_BYTES = Number(process.env.MAX_UPLOAD_SIZE_BYTES || 5 * 1024 * 1024);
-const STORAGE_ROOT = path.resolve(process.cwd(), 'storage');
-const MODEL_VERSION = 'inproc-tfidf-field-v1';
+const MAX_UPLOAD_SIZE_BYTES = Number(
+  process.env.MAX_UPLOAD_SIZE_BYTES || 5 * 1024 * 1024,
+);
+const STORAGE_ROOT = path.resolve(process.cwd(), "storage");
+const MODEL_VERSION = "inproc-tfidf-field-v1";
 
 function nowIso(): string {
   return new Date().toISOString();
@@ -78,7 +80,7 @@ function paginate<T>(items: T[], page = 1, pageSize = 10): PaginatedResult<T> {
 
 function safeDisplayName(userId: string): string {
   const user = store.users.get(userId);
-  if (!user) return 'Community Member';
+  if (!user) return "Community Member";
   // Business rule 7: Never expose email/phone in search, details, or notifications
   return user.fullName || user.userName;
 }
@@ -87,7 +89,7 @@ function tokenize(text?: string): string[] {
   if (!text) return [];
   return text
     .toLowerCase()
-    .replace(/[^a-z0-9\s._-]/g, ' ')
+    .replace(/[^a-z0-9\s._-]/g, " ")
     .split(/\s+/)
     .filter((t) => t.length >= 2);
 }
@@ -135,12 +137,17 @@ export class AuditService implements IAuditService {
     return entry;
   }
 
-  async getLogs(page = 1, pageSize = 20): Promise<PaginatedResult<AuditLog & { actorDisplayName: string }>> {
+  async getLogs(
+    page = 1,
+    pageSize = 20,
+  ): Promise<PaginatedResult<AuditLog & { actorDisplayName: string }>> {
     const sorted = Array.from(store.auditLogs.values())
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
       .map((entry) => ({
         ...entry,
-        actorDisplayName: entry.userId ? safeDisplayName(entry.userId) : 'System',
+        actorDisplayName: entry.userId
+          ? safeDisplayName(entry.userId)
+          : "System",
       }));
     return paginate(sorted, page, pageSize);
   }
@@ -167,9 +174,12 @@ export class NotificationService implements INotificationService {
   ): Promise<Notification> {
     const prefs = this.getPreferences(userId);
     const enabled =
-      (notificationType === NotificationType.MatchFound && prefs.matchFoundEnabled) ||
-      (notificationType === NotificationType.ClaimUpdate && prefs.claimUpdateEnabled) ||
-      (notificationType === NotificationType.ReportUpdate && prefs.reportUpdateEnabled) ||
+      (notificationType === NotificationType.MatchFound &&
+        prefs.matchFoundEnabled) ||
+      (notificationType === NotificationType.ClaimUpdate &&
+        prefs.claimUpdateEnabled) ||
+      (notificationType === NotificationType.ReportUpdate &&
+        prefs.reportUpdateEnabled) ||
       (notificationType === NotificationType.System && prefs.systemEnabled);
 
     const notif: Notification = {
@@ -234,11 +244,11 @@ export class FileStorageService implements IFileStorageService {
     const ext = path.extname(originalFileName).toLowerCase();
     if (!ALLOWED_EXTENSIONS.has(ext)) {
       throw new Error(
-        `File extension '${ext || 'none'}' is not permitted. Allowed: ${Array.from(ALLOWED_EXTENSIONS).join(', ')}`,
+        `File extension '${ext || "none"}' is not permitted. Allowed: ${Array.from(ALLOWED_EXTENSIONS).join(", ")}`,
       );
     }
     if (buffer.byteLength === 0) {
-      throw new Error('Uploaded file cannot be empty.');
+      throw new Error("Uploaded file cannot be empty.");
     }
     if (buffer.byteLength > MAX_UPLOAD_SIZE_BYTES) {
       throw new Error(
@@ -255,7 +265,7 @@ export class FileStorageService implements IFileStorageService {
       uploadedByUserId,
       originalFileName: path.basename(originalFileName),
       storageKey,
-      contentType: contentType || 'application/octet-stream',
+      contentType: contentType || "application/octet-stream",
       fileSize: buffer.byteLength,
       fileScanStatus: FileScanStatus.Clean,
       uploadedAt: nowIso(),
@@ -265,8 +275,8 @@ export class FileStorageService implements IFileStorageService {
     store.fileBlobs.set(stored.id, buffer);
     await this.auditService.log(
       uploadedByUserId,
-      'FileUploaded',
-      'StoredFile',
+      "FileUploaded",
+      "StoredFile",
       stored.id,
       `Uploaded ${stored.originalFileName} (${stored.fileSize} bytes)`,
     );
@@ -279,12 +289,19 @@ export class FileStorageService implements IFileStorageService {
     const actor = store.users.get(actorUserId);
     const isAdmin = actor?.role === UserRole.Administrator;
     if (file.uploadedByUserId !== actorUserId && !isAdmin) {
-      throw new Error('Unauthorized to delete this file.');
+      throw new Error("Unauthorized to delete this file.");
     }
     store.storedFiles.delete(storedFileId);
     store.fileBlobs.delete(storedFileId);
-    await fs.unlink(path.join(STORAGE_ROOT, file.storageKey)).catch(() => undefined);
-    await this.auditService.log(actorUserId, 'FileDeleted', 'StoredFile', storedFileId);
+    await fs
+      .unlink(path.join(STORAGE_ROOT, file.storageKey))
+      .catch(() => undefined);
+    await this.auditService.log(
+      actorUserId,
+      "FileDeleted",
+      "StoredFile",
+      storedFileId,
+    );
   }
 
   async getFile(
@@ -328,12 +345,16 @@ export class FileStorageService implements IFileStorageService {
     }
 
     if (!authorized) {
-      throw new Error('Forbidden: You are not authorized to download this file.');
+      throw new Error(
+        "Forbidden: You are not authorized to download this file.",
+      );
     }
 
     let buffer = store.fileBlobs.get(file.id);
     if (!buffer) {
-      buffer = await fs.readFile(path.join(STORAGE_ROOT, file.storageKey)).catch(() => undefined);
+      buffer = await fs
+        .readFile(path.join(STORAGE_ROOT, file.storageKey))
+        .catch(() => undefined);
     }
     if (!buffer) return null;
 
@@ -352,26 +373,33 @@ export class ReportService implements IReportService {
         const file = store.storedFiles.get(attachment.storedFileId);
         return file ? { attachment, file } : null;
       })
-      .filter((x): x is { attachment: ReportAttachment; file: StoredFile } => x !== null);
+      .filter(
+        (x): x is { attachment: ReportAttachment; file: StoredFile } =>
+          x !== null,
+      );
 
     return {
       report,
-      categoryName: category?.name ?? 'Uncategorized',
+      categoryName: category?.name ?? "Uncategorized",
       reporterDisplayName: safeDisplayName(report.userId),
       physicalDetails:
-        report.assetType === AssetType.Physical ? store.physicalDetails.get(report.id) : undefined,
+        report.assetType === AssetType.Physical
+          ? store.physicalDetails.get(report.id)
+          : undefined,
       digitalDetails:
-        report.assetType === AssetType.Digital ? store.digitalDetails.get(report.id) : undefined,
+        report.assetType === AssetType.Digital
+          ? store.digitalDetails.get(report.id)
+          : undefined,
       attachments,
     };
   }
 
   async createReport(input: CreateReportInput): Promise<Report> {
     if (!input.title.trim() || !input.description.trim()) {
-      throw new Error('Title and description are required.');
+      throw new Error("Title and description are required.");
     }
     if (!store.categories.has(input.categoryId)) {
-      throw new Error('Valid category is required.');
+      throw new Error("Valid category is required.");
     }
 
     const timestamp = nowIso();
@@ -399,7 +427,8 @@ export class ReportService implements IReportService {
         model: input.physicalDetails.model?.trim() || undefined,
         color: input.physicalDetails.color?.trim() || undefined,
         serialNumber: input.physicalDetails.serialNumber?.trim() || undefined,
-        distinguishingMarks: input.physicalDetails.distinguishingMarks?.trim() || undefined,
+        distinguishingMarks:
+          input.physicalDetails.distinguishingMarks?.trim() || undefined,
       });
     } else if (report.assetType === AssetType.Digital && input.digitalDetails) {
       store.digitalDetails.set(report.id, {
@@ -409,14 +438,15 @@ export class ReportService implements IReportService {
         technology: input.digitalDetails.technology?.trim() || undefined,
         projectType: input.digitalDetails.projectType?.trim() || undefined,
         repositoryUrl: input.digitalDetails.repositoryUrl?.trim() || undefined,
-        additionalMetadata: input.digitalDetails.additionalMetadata?.trim() || undefined,
+        additionalMetadata:
+          input.digitalDetails.additionalMetadata?.trim() || undefined,
       });
     }
 
     await this.auditService.log(
       input.userId,
-      'ReportCreated',
-      'Report',
+      "ReportCreated",
+      "Report",
       report.id,
       `Created ${report.type} ${report.assetType} report: ${report.title}`,
     );
@@ -424,7 +454,10 @@ export class ReportService implements IReportService {
     return report;
   }
 
-  async attachFile(reportId: string, storedFileId: string): Promise<ReportAttachment> {
+  async attachFile(
+    reportId: string,
+    storedFileId: string,
+  ): Promise<ReportAttachment> {
     const attachment: ReportAttachment = {
       id: crypto.randomUUID(),
       reportId,
@@ -441,18 +474,21 @@ export class ReportService implements IReportService {
     input: UpdateReportInput,
   ): Promise<Report> {
     const report = store.reports.get(reportId);
-    if (!report) throw new Error('Report not found.');
+    if (!report) throw new Error("Report not found.");
 
     const actor = store.users.get(actorUserId);
     const isPrivileged =
-      actor?.role === UserRole.Reviewer || actor?.role === UserRole.Administrator;
+      actor?.role === UserRole.Reviewer ||
+      actor?.role === UserRole.Administrator;
     if (report.userId !== actorUserId && !isPrivileged) {
-      throw new Error('Unauthorized to update this report.');
+      throw new Error("Unauthorized to update this report.");
     }
 
     // Rule 6: Recovered only after human confirmation by Reviewer/Admin
     if (input.status === ReportStatus.Recovered && !isPrivileged) {
-      throw new Error('Only a Reviewer or Administrator can mark a report as Recovered.');
+      throw new Error(
+        "Only a Reviewer or Administrator can mark a report as Recovered.",
+      );
     }
 
     const oldStatus = report.status;
@@ -483,7 +519,8 @@ export class ReportService implements IReportService {
         model: input.physicalDetails.model?.trim() || undefined,
         color: input.physicalDetails.color?.trim() || undefined,
         serialNumber: input.physicalDetails.serialNumber?.trim() || undefined,
-        distinguishingMarks: input.physicalDetails.distinguishingMarks?.trim() || undefined,
+        distinguishingMarks:
+          input.physicalDetails.distinguishingMarks?.trim() || undefined,
       });
     } else if (report.assetType === AssetType.Digital && input.digitalDetails) {
       store.digitalDetails.set(report.id, {
@@ -493,14 +530,15 @@ export class ReportService implements IReportService {
         technology: input.digitalDetails.technology?.trim() || undefined,
         projectType: input.digitalDetails.projectType?.trim() || undefined,
         repositoryUrl: input.digitalDetails.repositoryUrl?.trim() || undefined,
-        additionalMetadata: input.digitalDetails.additionalMetadata?.trim() || undefined,
+        additionalMetadata:
+          input.digitalDetails.additionalMetadata?.trim() || undefined,
       });
     }
 
     await this.auditService.log(
       actorUserId,
-      oldStatus !== report.status ? 'ReportStatusChanged' : 'ReportUpdated',
-      'Report',
+      oldStatus !== report.status ? "ReportStatusChanged" : "ReportUpdated",
+      "Report",
       report.id,
       oldStatus !== report.status
         ? `Status changed from ${oldStatus} to ${report.status}`
@@ -510,25 +548,147 @@ export class ReportService implements IReportService {
     return report;
   }
 
+  async deleteReport(reportId: string, actorUserId: string): Promise<void> {
+    const report = store.reports.get(reportId);
+
+    if (!report) {
+      throw new Error("Report not found.");
+    }
+
+    const actor = store.users.get(actorUserId);
+
+    const isPrivileged =
+      actor?.role === UserRole.Reviewer ||
+      actor?.role === UserRole.Administrator;
+
+    if (report.userId !== actorUserId && !isPrivileged) {
+      throw new Error("Unauthorized to delete this report.");
+    }
+
+    // Find claims related to this report
+    const relatedClaims = Array.from(store.claims.values()).filter(
+      (claim) =>
+        claim.foundReportId === reportId || claim.lostReportId === reportId,
+    );
+
+    const relatedClaimIds = new Set(relatedClaims.map((claim) => claim.id));
+
+    // Collect files attached to the report or its related claims
+    const fileIdsToCheck = new Set<string>();
+
+    for (const attachment of store.reportAttachments.values()) {
+      if (attachment.reportId === reportId) {
+        fileIdsToCheck.add(attachment.storedFileId);
+        store.reportAttachments.delete(attachment.id);
+      }
+    }
+
+    for (const evidence of store.claimEvidences.values()) {
+      if (relatedClaimIds.has(evidence.claimId)) {
+        fileIdsToCheck.add(evidence.storedFileId);
+        store.claimEvidences.delete(evidence.id);
+      }
+    }
+
+    // Delete related claims
+    for (const claim of relatedClaims) {
+      store.claims.delete(claim.id);
+    }
+
+    // Delete match suggestions and their feedback
+    const suggestionIds = new Set<string>();
+
+    for (const suggestion of store.matchSuggestions.values()) {
+      if (
+        suggestion.sourceReportId === reportId ||
+        suggestion.candidateReportId === reportId
+      ) {
+        suggestionIds.add(suggestion.id);
+        store.matchSuggestions.delete(suggestion.id);
+      }
+    }
+
+    for (const feedback of store.matchFeedbacks.values()) {
+      if (suggestionIds.has(feedback.suggestionId)) {
+        store.matchFeedbacks.delete(feedback.id);
+      }
+    }
+
+    // Delete flags related to the report
+    for (const flag of store.reportFlags.values()) {
+      if (flag.reportId === reportId) {
+        store.reportFlags.delete(flag.id);
+      }
+    }
+
+    // Delete report details
+    store.physicalDetails.delete(reportId);
+    store.digitalDetails.delete(reportId);
+    store.reports.delete(reportId);
+
+    // Remove files that are no longer referenced elsewhere
+    for (const fileId of fileIdsToCheck) {
+      const stillAttached =
+        Array.from(store.reportAttachments.values()).some(
+          (attachment) => attachment.storedFileId === fileId,
+        ) ||
+        Array.from(store.claimEvidences.values()).some(
+          (evidence) => evidence.storedFileId === fileId,
+        );
+
+      if (!stillAttached) {
+        const file = store.storedFiles.get(fileId);
+
+        if (file) {
+          store.storedFiles.delete(fileId);
+          store.fileBlobs.delete(fileId);
+
+          await fs
+            .unlink(path.join(STORAGE_ROOT, file.storageKey))
+            .catch(() => undefined);
+        }
+      }
+    }
+
+    await this.auditService.log(
+      actorUserId,
+      "ReportDeleted",
+      "Report",
+      reportId,
+      `Deleted report: ${report.title}`,
+    );
+  }
+
   async getReport(reportId: string): Promise<ReportDetailsView | null> {
     const report = store.reports.get(reportId);
     if (!report) return null;
     return this.toDetailsView(report);
   }
 
-  async searchReports(input: SearchReportsInput): Promise<PaginatedResult<ReportDetailsView>> {
-    const queryLower = input.query?.trim().toLowerCase() || '';
+  async searchReports(
+    input: SearchReportsInput,
+  ): Promise<PaginatedResult<ReportDetailsView>> {
+    const queryLower = input.query?.trim().toLowerCase() || "";
 
     const filtered = Array.from(store.reports.values())
       .filter((r) => {
-        if (!input.includeHidden && r.status === ReportStatus.Hidden) return false;
+        if (!input.includeHidden && r.status === ReportStatus.Hidden)
+          return false;
         if (input.type && r.type !== input.type) return false;
         if (input.assetType && r.assetType !== input.assetType) return false;
         if (input.categoryId && r.categoryId !== input.categoryId) return false;
         if (input.status && r.status !== input.status) return false;
         if (input.userId && r.userId !== input.userId) return false;
-        if (input.dateFrom && (r.eventDate || r.createdAt.slice(0, 10)) < input.dateFrom) return false;
-        if (input.dateTo && (r.eventDate || r.createdAt.slice(0, 10)) > input.dateTo) return false;
+        if (
+          input.dateFrom &&
+          (r.eventDate || r.createdAt.slice(0, 10)) < input.dateFrom
+        )
+          return false;
+        if (
+          input.dateTo &&
+          (r.eventDate || r.createdAt.slice(0, 10)) > input.dateTo
+        )
+          return false;
 
         if (queryLower) {
           const phys = store.physicalDetails.get(r.id);
@@ -549,7 +709,7 @@ export class ReportService implements IReportService {
             dig?.repositoryUrl,
           ]
             .filter(Boolean)
-            .join(' ')
+            .join(" ")
             .toLowerCase();
           if (!haystack.includes(queryLower)) return false;
         }
@@ -557,13 +717,13 @@ export class ReportService implements IReportService {
       })
       .sort((a, b) => {
         switch (input.sortBy) {
-          case 'oldest':
+          case "oldest":
             return a.createdAt.localeCompare(b.createdAt);
-          case 'title_asc':
+          case "title_asc":
             return a.title.localeCompare(b.title);
-          case 'title_desc':
+          case "title_desc":
             return b.title.localeCompare(a.title);
-          case 'newest':
+          case "newest":
           default:
             return b.createdAt.localeCompare(a.createdAt);
         }
@@ -581,20 +741,32 @@ export class InProcessMatchingService implements IMatchingService {
     private readonly auditService: IAuditService,
   ) {}
 
-  private scorePair(lost: Report, found: Report): { score: number; factors: MatchFactors } {
-    const titleSim = jaccardSimilarity(tokenize(lost.title), tokenize(found.title));
-    const descSim = jaccardSimilarity(tokenize(lost.description), tokenize(found.description));
+  private scorePair(
+    lost: Report,
+    found: Report,
+  ): { score: number; factors: MatchFactors } {
+    const titleSim = jaccardSimilarity(
+      tokenize(lost.title),
+      tokenize(found.title),
+    );
+    const descSim = jaccardSimilarity(
+      tokenize(lost.description),
+      tokenize(found.description),
+    );
     const categoryMatch = lost.categoryId === found.categoryId;
     const locationSim =
       lost.locationText && found.locationText
-        ? jaccardSimilarity(tokenize(lost.locationText), tokenize(found.locationText))
+        ? jaccardSimilarity(
+            tokenize(lost.locationText),
+            tokenize(found.locationText),
+          )
         : 0;
 
     const matchedFields: string[] = [];
-    if (categoryMatch) matchedFields.push('Category');
-    if (titleSim >= 0.2) matchedFields.push('Title keywords');
-    if (descSim >= 0.15) matchedFields.push('Description keywords');
-    if (locationSim >= 0.2) matchedFields.push('Location');
+    if (categoryMatch) matchedFields.push("Category");
+    if (titleSim >= 0.2) matchedFields.push("Title keywords");
+    if (descSim >= 0.15) matchedFields.push("Description keywords");
+    if (locationSim >= 0.2) matchedFields.push("Location");
 
     let assetSpecificScore = 0;
     if (lost.assetType === AssetType.Physical) {
@@ -603,27 +775,28 @@ export class InProcessMatchingService implements IMatchingService {
       if (lp && fp) {
         const checks: number[] = [];
         const brandScore = normalizedMatch(lp.brand, fp.brand);
-        if (brandScore > 0.5) matchedFields.push('Brand');
+        if (brandScore > 0.5) matchedFields.push("Brand");
         if (lp.brand || fp.brand) checks.push(brandScore);
 
         const modelScore = normalizedMatch(lp.model, fp.model);
-        if (modelScore > 0.5) matchedFields.push('Model');
+        if (modelScore > 0.5) matchedFields.push("Model");
         if (lp.model || fp.model) checks.push(modelScore);
 
         const colorScore = normalizedMatch(lp.color, fp.color);
-        if (colorScore > 0.5) matchedFields.push('Color');
+        if (colorScore > 0.5) matchedFields.push("Color");
         if (lp.color || fp.color) checks.push(colorScore);
 
         const serialScore = normalizedMatch(lp.serialNumber, fp.serialNumber);
-        if (serialScore === 1) matchedFields.push('Serial Number');
+        if (serialScore === 1) matchedFields.push("Serial Number");
         if (lp.serialNumber && fp.serialNumber) checks.push(serialScore * 1.5);
 
         const marksScore = jaccardSimilarity(
           tokenize(lp.distinguishingMarks),
           tokenize(fp.distinguishingMarks),
         );
-        if (marksScore > 0.25) matchedFields.push('Distinguishing Marks');
-        if (lp.distinguishingMarks || fp.distinguishingMarks) checks.push(marksScore);
+        if (marksScore > 0.25) matchedFields.push("Distinguishing Marks");
+        if (lp.distinguishingMarks || fp.distinguishingMarks)
+          checks.push(marksScore);
 
         if (checks.length > 0) {
           assetSpecificScore = Math.min(
@@ -638,23 +811,23 @@ export class InProcessMatchingService implements IMatchingService {
       if (ld && fd) {
         const checks: number[] = [];
         const fileScore = normalizedMatch(ld.fileName, fd.fileName);
-        if (fileScore > 0.5) matchedFields.push('File Name');
+        if (fileScore > 0.5) matchedFields.push("File Name");
         if (ld.fileName || fd.fileName) checks.push(fileScore);
 
         const extScore = normalizedMatch(ld.fileExtension, fd.fileExtension);
-        if (extScore === 1) matchedFields.push('File Extension');
+        if (extScore === 1) matchedFields.push("File Extension");
         if (ld.fileExtension || fd.fileExtension) checks.push(extScore);
 
         const techScore = normalizedMatch(ld.technology, fd.technology);
-        if (techScore > 0.4) matchedFields.push('Technology');
+        if (techScore > 0.4) matchedFields.push("Technology");
         if (ld.technology || fd.technology) checks.push(techScore);
 
         const projScore = normalizedMatch(ld.projectType, fd.projectType);
-        if (projScore > 0.5) matchedFields.push('Project Type');
+        if (projScore > 0.5) matchedFields.push("Project Type");
         if (ld.projectType || fd.projectType) checks.push(projScore);
 
         const repoScore = normalizedMatch(ld.repositoryUrl, fd.repositoryUrl);
-        if (repoScore > 0.5) matchedFields.push('Repository URL');
+        if (repoScore > 0.5) matchedFields.push("Repository URL");
         if (ld.repositoryUrl || fd.repositoryUrl) checks.push(repoScore);
 
         if (checks.length > 0) {
@@ -690,12 +863,17 @@ export class InProcessMatchingService implements IMatchingService {
 
   async generateMatches(reportId: string): Promise<MatchSuggestion[]> {
     const target = store.reports.get(reportId);
-    if (!target || target.status === ReportStatus.Hidden || target.status === ReportStatus.Closed) {
+    if (
+      !target ||
+      target.status === ReportStatus.Hidden ||
+      target.status === ReportStatus.Closed
+    ) {
       return [];
     }
 
     const createdOrUpdated: MatchSuggestion[] = [];
-    const oppositeType = target.type === ReportType.Lost ? ReportType.Found : ReportType.Lost;
+    const oppositeType =
+      target.type === ReportType.Lost ? ReportType.Found : ReportType.Lost;
 
     // Rule 3: Lost reports are matched ONLY against Found reports of the same AssetType
     const candidates = Array.from(store.reports.values()).filter(
@@ -741,7 +919,7 @@ export class InProcessMatchingService implements IMatchingService {
 
         await this.notificationService.createNotification(
           lost.userId,
-          'New AI Match Suggestion',
+          "New AI Match Suggestion",
           `An AI match suggestion (score ${score}) was found for your lost report "${lost.title}". AI suggestion - not proof of ownership.`,
           NotificationType.MatchFound,
         );
@@ -765,8 +943,12 @@ export class InProcessMatchingService implements IMatchingService {
 
     const views: MatchSuggestionView[] = [];
     for (const suggestion of suggestions) {
-      const sourceReport = await this.reportService.getReport(suggestion.sourceReportId);
-      const candidateReport = await this.reportService.getReport(suggestion.candidateReportId);
+      const sourceReport = await this.reportService.getReport(
+        suggestion.sourceReportId,
+      );
+      const candidateReport = await this.reportService.getReport(
+        suggestion.candidateReportId,
+      );
       if (
         sourceReport &&
         candidateReport &&
@@ -785,13 +967,13 @@ export class InProcessMatchingService implements IMatchingService {
     status: MatchStatus,
   ): Promise<MatchSuggestion> {
     const suggestion = store.matchSuggestions.get(suggestionId);
-    if (!suggestion) throw new Error('Match suggestion not found.');
+    if (!suggestion) throw new Error("Match suggestion not found.");
     const prev = suggestion.matchStatus;
     suggestion.matchStatus = status;
     await this.auditService.log(
       actorUserId,
-      'MatchStatusChanged',
-      'MatchSuggestion',
+      "MatchStatusChanged",
+      "MatchSuggestion",
       suggestion.id,
       `Match suggestion status changed from ${prev} to ${status}`,
     );
@@ -808,32 +990,34 @@ export class ClaimService implements IClaimService {
 
   async submitClaim(input: SubmitClaimInput): Promise<Claim> {
     const foundReport = store.reports.get(input.foundReportId);
-    if (!foundReport) throw new Error('Found report not found.');
+    if (!foundReport) throw new Error("Found report not found.");
     if (foundReport.type !== ReportType.Found) {
-      throw new Error('Claims can only be submitted against a Found report.');
+      throw new Error("Claims can only be submitted against a Found report.");
     }
     // Rule 4: A user cannot claim their own Found report
     if (foundReport.userId === input.claimantUserId) {
-      throw new Error('You cannot submit a claim on your own Found report.');
+      throw new Error("You cannot submit a claim on your own Found report.");
     }
     if (
       foundReport.status === ReportStatus.Recovered ||
       foundReport.status === ReportStatus.Closed ||
       foundReport.status === ReportStatus.Hidden
     ) {
-      throw new Error('This Found report is no longer open for claims.');
+      throw new Error("This Found report is no longer open for claims.");
     }
     if (!input.description.trim()) {
-      throw new Error('Please describe why you believe this asset belongs to you.');
+      throw new Error(
+        "Please describe why you believe this asset belongs to you.",
+      );
     }
 
     if (input.lostReportId) {
       const lostReport = store.reports.get(input.lostReportId);
       if (!lostReport || lostReport.userId !== input.claimantUserId) {
-        throw new Error('Linked Lost report must belong to you.');
+        throw new Error("Linked Lost report must belong to you.");
       }
       if (lostReport.assetType !== foundReport.assetType) {
-        throw new Error('Linked Lost report must have the same asset type.');
+        throw new Error("Linked Lost report must have the same asset type.");
       }
     }
 
@@ -850,15 +1034,15 @@ export class ClaimService implements IClaimService {
 
     await this.auditService.log(
       input.claimantUserId,
-      'ClaimSubmitted',
-      'Claim',
+      "ClaimSubmitted",
+      "Claim",
       claim.id,
       `Submitted claim for Found report "${foundReport.title}"`,
     );
 
     await this.notificationService.createNotification(
       foundReport.userId,
-      'New Claim Submitted',
+      "New Claim Submitted",
       `A community member submitted a claim on your Found report "${foundReport.title}". A reviewer will verify ownership.`,
       NotificationType.ClaimUpdate,
     );
@@ -870,13 +1054,14 @@ export class ClaimService implements IClaimService {
     const reviewer = store.users.get(input.reviewerUserId);
     if (
       !reviewer ||
-      (reviewer.role !== UserRole.Reviewer && reviewer.role !== UserRole.Administrator)
+      (reviewer.role !== UserRole.Reviewer &&
+        reviewer.role !== UserRole.Administrator)
     ) {
-      throw new Error('Only a Reviewer or Administrator can review claims.');
+      throw new Error("Only a Reviewer or Administrator can review claims.");
     }
 
     const claim = store.claims.get(input.claimId);
-    if (!claim) throw new Error('Claim not found.');
+    if (!claim) throw new Error("Claim not found.");
 
     const allowedReviewStatuses = new Set([
       ClaimStatus.UnderReview,
@@ -894,23 +1079,27 @@ export class ClaimService implements IClaimService {
     claim.reviewedAt = nowIso();
 
     const foundReport = store.reports.get(claim.foundReportId);
-    if (foundReport && input.newStatus === ClaimStatus.UnderReview && foundReport.status === ReportStatus.Active) {
+    if (
+      foundReport &&
+      input.newStatus === ClaimStatus.UnderReview &&
+      foundReport.status === ReportStatus.Active
+    ) {
       foundReport.status = ReportStatus.UnderReview;
       foundReport.updatedAt = nowIso();
     }
 
     await this.auditService.log(
       input.reviewerUserId,
-      'ClaimReviewed',
-      'Claim',
+      "ClaimReviewed",
+      "Claim",
       claim.id,
-      `Claim status changed from ${oldStatus} to ${input.newStatus}${input.reviewNote ? `: ${input.reviewNote}` : ''}`,
+      `Claim status changed from ${oldStatus} to ${input.newStatus}${input.reviewNote ? `: ${input.reviewNote}` : ""}`,
     );
 
     await this.notificationService.createNotification(
       claim.claimantUserId,
-      'Claim Status Updated',
-      `Your claim on "${foundReport?.title ?? 'Found Report'}" is now ${input.newStatus}.${input.reviewNote ? ` Note: ${input.reviewNote}` : ''}`,
+      "Claim Status Updated",
+      `Your claim on "${foundReport?.title ?? "Found Report"}" is now ${input.newStatus}.${input.reviewNote ? ` Note: ${input.reviewNote}` : ""}`,
       NotificationType.ClaimUpdate,
     );
 
@@ -921,15 +1110,18 @@ export class ClaimService implements IClaimService {
     const reviewer = store.users.get(reviewerUserId);
     if (
       !reviewer ||
-      (reviewer.role !== UserRole.Reviewer && reviewer.role !== UserRole.Administrator)
+      (reviewer.role !== UserRole.Reviewer &&
+        reviewer.role !== UserRole.Administrator)
     ) {
-      throw new Error('Only a Reviewer or Administrator can confirm recovery.');
+      throw new Error("Only a Reviewer or Administrator can confirm recovery.");
     }
 
     const claim = store.claims.get(claimId);
-    if (!claim) throw new Error('Claim not found.');
+    if (!claim) throw new Error("Claim not found.");
     if (claim.claimStatus !== ClaimStatus.Approved) {
-      throw new Error('Only an Approved claim can be completed and marked Recovered.');
+      throw new Error(
+        "Only an Approved claim can be completed and marked Recovered.",
+      );
     }
 
     claim.claimStatus = ClaimStatus.Completed;
@@ -943,10 +1135,10 @@ export class ClaimService implements IClaimService {
       foundReport.updatedAt = nowIso();
       await this.auditService.log(
         reviewerUserId,
-        'ReportStatusChanged',
-        'Report',
+        "ReportStatusChanged",
+        "Report",
         foundReport.id,
-        'Marked Recovered after human verification of claim completion',
+        "Marked Recovered after human verification of claim completion",
       );
     }
 
@@ -957,26 +1149,26 @@ export class ClaimService implements IClaimService {
         lostReport.updatedAt = nowIso();
         await this.auditService.log(
           reviewerUserId,
-          'ReportStatusChanged',
-          'Report',
+          "ReportStatusChanged",
+          "Report",
           lostReport.id,
-          'Marked Recovered after human verification of claim completion',
+          "Marked Recovered after human verification of claim completion",
         );
       }
     }
 
     await this.auditService.log(
       reviewerUserId,
-      'ClaimCompleted',
-      'Claim',
+      "ClaimCompleted",
+      "Claim",
       claim.id,
-      'Claim completed and associated asset marked Recovered',
+      "Claim completed and associated asset marked Recovered",
     );
 
     await this.notificationService.createNotification(
       claim.claimantUserId,
-      'Asset Recovery Confirmed',
-      `Your claim for "${foundReport?.title ?? 'asset'}" has been completed and confirmed as Recovered.`,
+      "Asset Recovery Confirmed",
+      `Your claim for "${foundReport?.title ?? "asset"}" has been completed and confirmed as Recovered.`,
       NotificationType.ClaimUpdate,
     );
 
@@ -985,20 +1177,23 @@ export class ClaimService implements IClaimService {
 
   async cancelClaim(claimId: string, actorUserId: string): Promise<Claim> {
     const claim = store.claims.get(claimId);
-    if (!claim) throw new Error('Claim not found.');
+    if (!claim) throw new Error("Claim not found.");
     if (claim.claimantUserId !== actorUserId) {
-      throw new Error('Only the claimant can cancel this claim.');
+      throw new Error("Only the claimant can cancel this claim.");
     }
-    if (claim.claimStatus === ClaimStatus.Completed || claim.claimStatus === ClaimStatus.Rejected) {
-      throw new Error('Cannot cancel a finalized claim.');
+    if (
+      claim.claimStatus === ClaimStatus.Completed ||
+      claim.claimStatus === ClaimStatus.Rejected
+    ) {
+      throw new Error("Cannot cancel a finalized claim.");
     }
 
     const oldStatus = claim.claimStatus;
     claim.claimStatus = ClaimStatus.Cancelled;
     await this.auditService.log(
       actorUserId,
-      'ClaimCancelled',
-      'Claim',
+      "ClaimCancelled",
+      "Claim",
       claim.id,
       `Claim status changed from ${oldStatus} to Cancelled by claimant`,
     );
@@ -1012,9 +1207,9 @@ export class ClaimService implements IClaimService {
     description?: string,
   ): Promise<ClaimEvidence> {
     const claim = store.claims.get(claimId);
-    if (!claim) throw new Error('Claim not found.');
+    if (!claim) throw new Error("Claim not found.");
     if (claim.claimantUserId !== uploadedByUserId) {
-      throw new Error('Only the claimant can attach evidence.');
+      throw new Error("Only the claimant can attach evidence.");
     }
 
     const evidence: ClaimEvidence = {
@@ -1028,8 +1223,8 @@ export class ClaimService implements IClaimService {
 
     await this.auditService.log(
       uploadedByUserId,
-      'ClaimEvidenceAdded',
-      'Claim',
+      "ClaimEvidenceAdded",
+      "Claim",
       claim.id,
       `Uploaded evidence file ${storedFileId}`,
     );
@@ -1040,7 +1235,7 @@ export class ClaimService implements IClaimService {
     const foundReport = await this.reportService.getReport(claim.foundReportId);
     if (!foundReport) return null;
     const lostReport = claim.lostReportId
-      ? (await this.reportService.getReport(claim.lostReportId)) ?? undefined
+      ? ((await this.reportService.getReport(claim.lostReportId)) ?? undefined)
       : undefined;
     const evidences = Array.from(store.claimEvidences.values())
       .filter((e) => e.claimId === claim.id)
@@ -1048,14 +1243,18 @@ export class ClaimService implements IClaimService {
         const file = store.storedFiles.get(evidence.storedFileId);
         return file ? { evidence, file } : null;
       })
-      .filter((x): x is { evidence: ClaimEvidence; file: StoredFile } => x !== null);
+      .filter(
+        (x): x is { evidence: ClaimEvidence; file: StoredFile } => x !== null,
+      );
 
     return {
       claim,
       foundReport,
       lostReport,
       claimantDisplayName: safeDisplayName(claim.claimantUserId),
-      reviewerDisplayName: claim.reviewedByUserId ? safeDisplayName(claim.reviewedByUserId) : undefined,
+      reviewerDisplayName: claim.reviewedByUserId
+        ? safeDisplayName(claim.reviewedByUserId)
+        : undefined,
       evidences,
     };
   }
@@ -1074,8 +1273,16 @@ export class ClaimService implements IClaimService {
   }): Promise<PaginatedResult<ClaimDetailsView>> {
     const filtered = Array.from(store.claims.values())
       .filter((c) => {
-        if (options.claimantUserId && c.claimantUserId !== options.claimantUserId) return false;
-        if (options.statuses && options.statuses.length > 0 && !options.statuses.includes(c.claimStatus)) {
+        if (
+          options.claimantUserId &&
+          c.claimantUserId !== options.claimantUserId
+        )
+          return false;
+        if (
+          options.statuses &&
+          options.statuses.length > 0 &&
+          !options.statuses.includes(c.claimStatus)
+        ) {
           return false;
         }
         return true;
@@ -1101,4 +1308,8 @@ export const matchingService = new InProcessMatchingService(
   notificationService,
   auditService,
 );
-export const claimService = new ClaimService(reportService, notificationService, auditService);
+export const claimService = new ClaimService(
+  reportService,
+  notificationService,
+  auditService,
+);

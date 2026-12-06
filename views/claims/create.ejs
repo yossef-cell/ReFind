@@ -2,12 +2,13 @@
 
 <div class="row justify-content-center">
   <div class="col-lg-8">
-    <div class="card shadow-sm">
-      <div class="card-body p-4">
+    <div class="card">
+      <div class="card-body p-4 p-md-5">
         <h1 class="h3 mb-2">Submit Ownership Claim</h1>
         <p class="text-muted small mb-4">
-          Claiming Found Report: <strong><%= foundReport.report.title %></strong>
-          (<%= foundReport.report.assetType %> &bull; <%= foundReport.categoryName %>)
+          Claiming Found Report: <strong class="text-body"><%= foundReport.report.title %></strong>
+          <span class="mx-1">&middot;</span> <%= foundReport.report.assetType %>
+          <span class="mx-1">&middot;</span> <%= foundReport.categoryName %>
         </p>
 
         <% if (error) { %>
@@ -35,8 +36,8 @@
             <textarea id="claimDescription" name="description" rows="4" class="form-control" required placeholder="Describe serial numbers, hidden marks, contents, commit hashes, or other details only the true owner knows."><%= description %></textarea>
           </div>
 
-          <div class="border rounded p-3 bg-light mb-4">
-            <h2 class="h6 mb-2">Supporting Evidence (optional)</h2>
+          <div class="rf-inset-panel p-3 p-md-4 mb-4">
+            <h2 class="h6 mb-2 fw-semibold">Supporting Evidence (optional)</h2>
             <div class="mb-2">
               <input type="file" name="evidenceFile" class="form-control" />
             </div>
@@ -45,7 +46,7 @@
             </div>
           </div>
 
-          <div class="d-flex justify-content-end gap-2">
+          <div class="d-flex justify-content-end gap-2 pt-2 border-top">
             <a href="/reports/<%= foundReport.report.id %>" class="btn btn-outline-secondary">Cancel</a>
             <button type="submit" class="btn btn-success px-4">Submit Claim for Human Review</button>
           </div>

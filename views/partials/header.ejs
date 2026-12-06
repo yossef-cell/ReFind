@@ -7,25 +7,38 @@
   <meta name="description" content="ReFind - Public web app for Lost & Found of physical and digital assets with AI-ranked match suggestions and human-verified claims." />
   <meta property="og:title" content="<%= title %> - ReFind" />
   <meta property="og:description" content="Lost & Found for physical and digital assets with human-verified ownership claims." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
   <link rel="stylesheet" href="/css/site.css" />
 </head>
 <body>
   <header>
-    <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm mb-4">
+    <nav class="navbar navbar-expand-lg rf-navbar sticky-top mb-4">
       <div class="container">
-        <a class="navbar-brand" href="/">ReFind</a>
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
+        <a class="rf-brand me-lg-4" href="/">
+          <span class="rf-brand-mark" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
+          </span>
+          <span>ReFind</span>
+        </a>
+
+        <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
           <span class="navbar-toggler-icon"></span>
         </button>
+
         <div class="collapse navbar-collapse" id="mainNav">
-          <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+          <ul class="navbar-nav rf-nav-links me-auto mb-2 mb-lg-0 gap-1">
             <li class="nav-item">
               <a class="nav-link <%= currentPath === '/' ? 'active' : '' %>" href="/">Home</a>
             </li>
             <% if (currentUser) { %>
               <li class="nav-item">
-                <a class="nav-link <%= currentPath.startsWith('/reports') && currentPath !== '/reports/create' ? 'active' : '' %>" href="/reports">Browse Reports</a>
+                <a class="nav-link <%= currentPath.startsWith('/reports') && currentPath !== '/reports/create' ? 'active' : '' %>" href="/reports">Reports</a>
               </li>
               <li class="nav-item">
                 <a class="nav-link <%= currentPath === '/reports/create' ? 'active' : '' %>" href="/reports/create">New Report</a>
@@ -40,42 +53,32 @@
               <% } %>
               <% if (currentUser.role === UserRole.Administrator) { %>
                 <li class="nav-item">
-                  <a class="nav-link <%= currentPath.startsWith('/admin') ? 'active' : '' %>" href="/admin/audit">Admin & Audit</a>
+                  <a class="nav-link <%= currentPath.startsWith('/admin') ? 'active' : '' %>" href="/admin/audit">Admin</a>
                 </li>
               <% } %>
             <% } %>
           </ul>
-          <ul class="navbar-nav ms-auto align-items-lg-center">
+
+          <div class="d-flex flex-wrap align-items-center gap-2 ms-auto pt-2 pt-lg-0">
             <% if (currentUser) { %>
-              <li class="nav-item me-2">
-                <a class="nav-link <%= currentPath.startsWith('/notifications') ? 'active' : '' %>" href="/notifications">
-                  Notifications
-                  <% if (unreadNotifications > 0) { %>
-                    <span class="badge bg-warning text-dark ms-1"><%= unreadNotifications %></span>
-                  <% } %>
-                </a>
-              </li>
-              <li class="nav-item me-3">
-                <a class="nav-link text-light small" href="/account/profile">
-                  <%= currentUser.fullName %>
-                  <span class="badge bg-secondary ms-1"><%= currentUser.role %></span>
-                </a>
-              </li>
-              <li class="nav-item">
-                <form method="post" action="/account/logout" class="d-inline">
-                  <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
-                  <button type="submit" class="btn btn-outline-light btn-sm">Sign out</button>
-                </form>
-              </li>
+              <a class="rf-notif-link <%= currentPath.startsWith('/notifications') ? 'active' : '' %>" href="/notifications">
+                <span>Notifications</span>
+                <% if (unreadNotifications > 0) { %>
+                  <span class="rf-notif-count"><%= unreadNotifications %></span>
+                <% } %>
+              </a>
+              <a class="rf-user-link" href="/account/profile" title="<%= currentUser.role %>">
+                <%= currentUser.fullName %>
+              </a>
+              <form method="post" action="/account/logout" class="d-inline">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                <button type="submit" class="btn btn-outline-secondary btn-sm">Sign out</button>
+              </form>
             <% } else { %>
-              <li class="nav-item me-2">
-                <a class="nav-link" href="/account/login">Sign in</a>
-              </li>
-              <li class="nav-item">
-                <a class="btn btn-primary btn-sm" href="/account/register">Register</a>
-              </li>
+              <a class="btn btn-outline-secondary btn-sm px-3" href="/account/login">Sign in</a>
+              <a class="btn btn-primary btn-sm px-3" href="/account/register">Register</a>
             <% } %>
-          </ul>
+          </div>
         </div>
       </div>
     </nav>
@@ -83,7 +86,7 @@
 
   <main class="container pb-5">
     <% if (flash) { %>
-      <div class="alert alert-<%= flash.type %> alert-dismissible fade show" role="alert">
+      <div class="alert alert-<%= flash.type %> alert-dismissible fade show mb-4" role="alert">
         <%= flash.message %>
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
       </div>

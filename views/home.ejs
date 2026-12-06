@@ -1,48 +1,51 @@
 <%- include('partials/header') %>
 
-<div class="hero-panel p-4 p-md-5 mb-4 shadow-sm">
-  <div class="row align-items-center">
+<section class="hero-panel p-4 p-lg-5 mb-4">
+  <div class="row align-items-center g-4">
     <div class="col-lg-8">
-      <h1 class="display-5 fw-bold mb-3">ReFind: Lost &amp; Found for Physical &amp; Digital Assets</h1>
+      <h1 class="fw-bold mb-3">Lost &amp; Found for Physical &amp; Digital Assets</h1>
       <p class="lead mb-4">
         Report misplaced hardware, personal items, source code archives, or creative project files.
-        Our in-process matching engine ranks candidate Lost/Found pairs while keeping every ownership decision strictly in human hands.
+        In-process matching ranks candidate pairs transparently while keeping every ownership decision strictly in human hands.
       </p>
       <div class="d-flex flex-wrap gap-2">
         <% if (currentUser) { %>
-          <a href="/reports" class="btn btn-light btn-lg fw-semibold">Browse &amp; Search Reports</a>
-          <a href="/reports/create" class="btn btn-outline-light btn-lg">Submit Lost / Found Report</a>
+          <a href="/reports" class="btn btn-light fw-semibold px-4">Browse Reports</a>
+          <a href="/reports/create" class="btn btn-outline-light px-4">Submit a Report</a>
         <% } else { %>
-          <a href="/account/login" class="btn btn-light btn-lg fw-semibold">Sign in to Search &amp; Report</a>
-          <a href="/account/register" class="btn btn-outline-light btn-lg">Create an Account</a>
+          <a href="/account/login" class="btn btn-light fw-semibold px-4">Sign in to Search &amp; Report</a>
+          <a href="/account/register" class="btn btn-outline-light px-4">Create an Account</a>
         <% } %>
       </div>
     </div>
-    <div class="col-lg-4 mt-4 mt-lg-0">
-      <div class="bg-white text-dark rounded p-3 shadow-sm">
-        <h2 class="h6 text-uppercase text-muted mb-3">Platform Snapshot</h2>
+    <div class="col-lg-4">
+      <div class="rf-snapshot-card">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h2 class="h6 mb-0 fw-semibold">Platform Snapshot</h2>
+          <span class="small text-muted rf-tabular"><%= stats.lostCount %> Lost &middot; <%= stats.foundCount %> Found</span>
+        </div>
         <div class="row g-2 text-center">
           <div class="col-6">
-            <div class="p-2 border rounded">
-              <div class="fs-4 fw-bold text-primary"><%= stats.activeReports %></div>
+            <div class="rf-snapshot-cell">
+              <div class="fs-4 fw-bold rf-tabular" style="color: var(--rf-primary);"><%= stats.activeReports %></div>
               <div class="small text-muted">Active Reports</div>
             </div>
           </div>
           <div class="col-6">
-            <div class="p-2 border rounded">
-              <div class="fs-4 fw-bold text-success"><%= stats.recoveredCount %></div>
+            <div class="rf-snapshot-cell">
+              <div class="fs-4 fw-bold rf-tabular" style="color: var(--rf-accent);"><%= stats.recoveredCount %></div>
               <div class="small text-muted">Recovered</div>
             </div>
           </div>
           <div class="col-6">
-            <div class="p-2 border rounded">
-              <div class="fs-5 fw-semibold"><%= stats.physicalCount %></div>
+            <div class="rf-snapshot-cell">
+              <div class="fs-5 fw-semibold rf-tabular"><%= stats.physicalCount %></div>
               <div class="small text-muted">Physical Assets</div>
             </div>
           </div>
           <div class="col-6">
-            <div class="p-2 border rounded">
-              <div class="fs-5 fw-semibold"><%= stats.digitalCount %></div>
+            <div class="rf-snapshot-cell">
+              <div class="fs-5 fw-semibold rf-tabular"><%= stats.digitalCount %></div>
               <div class="small text-muted">Digital Assets</div>
             </div>
           </div>
@@ -50,46 +53,49 @@
       </div>
     </div>
   </div>
-</div>
+</section>
 
-<div class="ai-disclaimer-banner p-3 rounded mb-4">
+<div class="ai-disclaimer-banner p-3 px-4 mb-4 small">
   <strong>Human-Verified Governance:</strong>
   AI matching runs privately in-process and only suggests ranked candidates (<em>"AI suggestion - not proof of ownership"</em>).
   It never proves ownership, never approves claims, and never marks a report as Recovered.
 </div>
 
-<div class="row g-4">
+<section class="row g-3">
   <div class="col-md-4">
-    <div class="card h-100 shadow-sm">
-      <div class="card-body">
-        <h3 class="h5 card-title">1. Report Physical or Digital Assets</h3>
-        <p class="card-text text-muted">
-          Log Lost or Found reports with structured fields for physical hardware (brand, model, serial, marks)
+    <div class="card h-100">
+      <div class="card-body p-4">
+        <div class="small fw-semibold mb-2" style="color: var(--rf-primary);">01. Structured Reporting</div>
+        <h3 class="h5 mb-2">Physical or Digital Assets</h3>
+        <p class="text-muted small mb-0">
+          Log Lost or Found reports with structured fields for hardware (brand, model, serial, marks)
           or digital assets (filename, technology, repo URL). Digital Lost reports never require uploading the original file.
         </p>
       </div>
     </div>
   </div>
   <div class="col-md-4">
-    <div class="card h-100 shadow-sm">
-      <div class="card-body">
-        <h3 class="h5 card-title">2. In-Process AI Match Suggestions</h3>
-        <p class="card-text text-muted">
-          Lost reports are compared only against Found reports of the same asset type using transparent factor scoring—with zero external AI calls and zero exposure of personal emails or phones.
+    <div class="card h-100">
+      <div class="card-body p-4">
+        <div class="small fw-semibold mb-2" style="color: var(--rf-primary);">02. Private Matching</div>
+        <h3 class="h5 mb-2">In-Process Suggestions</h3>
+        <p class="text-muted small mb-0">
+          Lost reports are compared only against Found reports of the same asset type using transparent factor scoring&mdash;with zero external AI calls and zero exposure of personal emails or phones.
         </p>
       </div>
     </div>
   </div>
   <div class="col-md-4">
-    <div class="card h-100 shadow-sm">
-      <div class="card-body">
-        <h3 class="h5 card-title">3. Audited Claim Verification</h3>
-        <p class="card-text text-muted">
+    <div class="card h-100">
+      <div class="card-body p-4">
+        <div class="small fw-semibold mb-2" style="color: var(--rf-primary);">03. Manual Review</div>
+        <h3 class="h5 mb-2">Audited Claim Verification</h3>
+        <p class="text-muted small mb-0">
           Claimants submit ownership descriptions and supporting evidence on Found reports. Designated Reviewers verify evidence by hand before marking any asset Recovered.
         </p>
       </div>
     </div>
   </div>
-</div>
+</section>
 
 <%- include('partials/footer') %>

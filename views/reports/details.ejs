@@ -1,33 +1,52 @@
 <%- include('../partials/header') %>
 
 <div class="mb-3">
-  <a href="/reports" class="text-decoration-none small">&larr; Back to Reports</a>
+  <a href="/reports" class="text-decoration-none small fw-medium">&larr; Back to Reports</a>
 </div>
 
-<div class="card shadow-sm mb-4">
+<div class="card mb-4">
   <div class="card-body p-4">
-    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
       <div>
-        <div class="d-flex flex-wrap gap-1 mb-2">
-          <span class="badge bg-<%= details.report.type === 'Lost' ? 'danger' : 'success' %>"><%= details.report.type %></span>
-          <span class="badge bg-<%= details.report.assetType === 'Physical' ? 'secondary' : 'info text-dark' %>"><%= details.report.assetType %></span>
-          <span class="badge bg-light text-dark border"><%= details.categoryName %></span>
-          <span class="badge bg-<%= details.report.status === 'Recovered' ? 'success' : 'primary' %>"><%= details.report.status %></span>
+        <div class="rf-meta-line mb-2">
+          <span class="rf-status-tag <%= details.report.type === 'Lost' ? 'rf-status-lost' : 'rf-status-found' %>"><%= details.report.type %></span>
+          <span><%= details.report.assetType %></span>
+          <span class="rf-meta-sep" aria-hidden="true">&middot;</span>
+          <span><%= details.categoryName %></span>
+          <span class="rf-meta-sep" aria-hidden="true">&middot;</span>
+          <span class="rf-status-tag <%= details.report.status === 'Recovered' ? 'rf-status-found' : 'rf-status-active' %>"><%= details.report.status %></span>
           <% if (openFlagCount > 0 && isPrivileged) { %>
-            <span class="badge bg-danger">Flagged (<%= openFlagCount %>)</span>
+            <span class="rf-status-tag rf-status-lost rf-tabular">Flagged (<%= openFlagCount %>)</span>
           <% } %>
         </div>
-        <h1 class="h3 mb-1"><%= details.report.title %></h1>
-        <div class="text-muted small">
-          Reported by <strong><%= details.reporterDisplayName %></strong>
-          <% if (details.report.locationText) { %> &bull; Location: <%= details.report.locationText %><% } %>
-          <% if (details.report.eventDate) { %> &bull; Event Date: <%= details.report.eventDate %><% } %>
+        <h1 class="h3 mb-2"><%= details.report.title %></h1>
+        <div class="rf-meta-line">
+          <span>Reported by <strong class="text-body fw-medium"><%= details.reporterDisplayName %></strong></span>
+          <% if (details.report.locationText) { %>
+            <span class="rf-meta-sep" aria-hidden="true">&middot;</span>
+            <span>Location: <%= details.report.locationText %></span>
+          <% } %>
+          <% if (details.report.eventDate) { %>
+            <span class="rf-meta-sep" aria-hidden="true">&middot;</span>
+            <span class="rf-tabular">Event Date: <%= details.report.eventDate %></span>
+          <% } %>
         </div>
       </div>
 
       <div class="d-flex flex-wrap gap-2">
         <% if (isOwner || isPrivileged) { %>
-          <a href="/reports/<%= details.report.id %>/edit" class="btn btn-outline-secondary btn-sm">Edit Report</a>
+          <a href="/reports/<%= details.report.id %>/edit" class="btn btn-outline-secondary btn-sm">
+            Edit Report
+          </a>
+
+          <button
+            type="button"
+            class="btn btn-outline-danger btn-sm"
+            data-bs-toggle="modal"
+            data-bs-target="#deleteReportModal"
+          >
+            Delete Report
+          </button>
         <% } %>
         <% if (details.report.type === ReportType.Found && !isOwner && details.report.status !== ReportStatus.Recovered && details.report.status !== ReportStatus.Closed) { %>
           <a href="/claims/create?foundReportId=<%= details.report.id %>" class="btn btn-success btn-sm">Submit Ownership Claim</a>
@@ -35,42 +54,78 @@
       </div>
     </div>
 
-    <p class="mb-4"><%= details.report.description %></p>
+    <p class="mb-4" style="max-width: 75ch;"><%= details.report.description %></p>
 
     <% if (details.physicalDetails) { %>
-      <div class="border rounded p-3 bg-light mb-3">
-        <h2 class="h6 text-uppercase text-muted mb-2">Physical Asset Details</h2>
-        <div class="row g-2 small">
-          <div class="col-md-3"><strong>Brand:</strong> <%= details.physicalDetails.brand || '—' %></div>
-          <div class="col-md-3"><strong>Model:</strong> <%= details.physicalDetails.model || '—' %></div>
-          <div class="col-md-3"><strong>Color:</strong> <%= details.physicalDetails.color || '—' %></div>
-          <div class="col-md-3"><strong>Serial:</strong> <%= details.physicalDetails.serialNumber || '—' %></div>
-          <div class="col-12"><strong>Distinguishing Marks:</strong> <%= details.physicalDetails.distinguishingMarks || '—' %></div>
+      <div class="rf-inset-panel p-3 p-md-4 mb-3">
+        <h2 class="h6 mb-3 text-muted fw-semibold">Physical Asset Details</h2>
+        <div class="row g-3 small">
+          <div class="col-6 col-md-3">
+            <div class="text-muted">Brand</div>
+            <div class="fw-medium mt-1"><%= details.physicalDetails.brand || '—' %></div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="text-muted">Model</div>
+            <div class="fw-medium mt-1"><%= details.physicalDetails.model || '—' %></div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="text-muted">Color</div>
+            <div class="fw-medium mt-1"><%= details.physicalDetails.color || '—' %></div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="text-muted">Serial Number</div>
+            <div class="fw-medium rf-mono mt-1"><%= details.physicalDetails.serialNumber || '—' %></div>
+          </div>
+          <div class="col-12">
+            <div class="text-muted">Distinguishing Marks</div>
+            <div class="fw-medium mt-1"><%= details.physicalDetails.distinguishingMarks || '—' %></div>
+          </div>
         </div>
       </div>
     <% } %>
 
     <% if (details.digitalDetails) { %>
-      <div class="border rounded p-3 bg-light mb-3">
-        <h2 class="h6 text-uppercase text-muted mb-2">Digital Asset Details</h2>
-        <div class="row g-2 small">
-          <div class="col-md-4"><strong>File Name:</strong> <%= details.digitalDetails.fileName || '—' %></div>
-          <div class="col-md-2"><strong>Ext:</strong> <%= details.digitalDetails.fileExtension || '—' %></div>
-          <div class="col-md-3"><strong>Tech:</strong> <%= details.digitalDetails.technology || '—' %></div>
-          <div class="col-md-3"><strong>Project:</strong> <%= details.digitalDetails.projectType || '—' %></div>
-          <div class="col-md-6"><strong>Repository URL:</strong> <%= details.digitalDetails.repositoryUrl || '—' %></div>
-          <div class="col-md-6"><strong>Metadata:</strong> <%= details.digitalDetails.additionalMetadata || '—' %></div>
+      <div class="rf-inset-panel p-3 p-md-4 mb-3">
+        <h2 class="h6 mb-3 text-muted fw-semibold">Digital Asset Details</h2>
+        <div class="row g-3 small">
+          <div class="col-md-4">
+            <div class="text-muted">File Name</div>
+            <div class="fw-medium rf-mono mt-1"><%= details.digitalDetails.fileName || '—' %></div>
+          </div>
+          <div class="col-md-2">
+            <div class="text-muted">Extension</div>
+            <div class="fw-medium rf-mono mt-1"><%= details.digitalDetails.fileExtension || '—' %></div>
+          </div>
+          <div class="col-md-3">
+            <div class="text-muted">Technology</div>
+            <div class="fw-medium mt-1"><%= details.digitalDetails.technology || '—' %></div>
+          </div>
+          <div class="col-md-3">
+            <div class="text-muted">Project Type</div>
+            <div class="fw-medium mt-1"><%= details.digitalDetails.projectType || '—' %></div>
+          </div>
+          <div class="col-md-6">
+            <div class="text-muted">Repository URL</div>
+            <div class="fw-medium mt-1 text-break"><%= details.digitalDetails.repositoryUrl || '—' %></div>
+          </div>
+          <div class="col-md-6">
+            <div class="text-muted">Metadata</div>
+            <div class="fw-medium mt-1"><%= details.digitalDetails.additionalMetadata || '—' %></div>
+          </div>
         </div>
       </div>
     <% } %>
 
     <% if (details.attachments.length > 0) { %>
-      <div class="mt-3">
-        <h2 class="h6 text-uppercase text-muted">Attachments</h2>
+      <div class="mt-4">
+        <h2 class="h6 text-muted fw-semibold mb-2">Attachments</h2>
         <ul class="list-group list-group-flush">
           <% details.attachments.forEach((att) => { %>
             <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
-              <span><%= att.file.originalFileName %> <span class="text-muted small">(<%= Math.round(att.file.fileSize / 1024) %> KB)</span></span>
+              <span>
+                <span class="fw-medium"><%= att.file.originalFileName %></span>
+                <span class="text-muted small ms-1 rf-tabular">(<%= Math.round(att.file.fileSize / 1024) %> KB)</span>
+              </span>
               <a href="/files/<%= att.file.id %>" class="btn btn-outline-primary btn-sm">Download</a>
             </li>
           <% }) %>
@@ -79,14 +134,14 @@
     <% } %>
 
     <% if (!isOwner) { %>
-      <div class="border-top pt-3 mt-3">
+      <div class="border-top pt-3 mt-4">
         <form method="post" action="/reports/<%= details.report.id %>/flag" class="row g-2 align-items-center">
           <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
-          <div class="col-md-8">
+          <div class="col-md-8 col-lg-9">
             <input type="text" name="reason" class="form-control form-control-sm" placeholder="Report an issue (duplicate, spam, sensitive data exposed)..." required />
           </div>
-          <div class="col-md-4 text-md-end">
-            <button type="submit" class="btn btn-outline-danger btn-sm">Flag Report for Moderation</button>
+          <div class="col-md-4 col-lg-3 text-md-end">
+            <button type="submit" class="btn btn-outline-danger btn-sm w-100 w-md-auto">Flag for Moderation</button>
           </div>
         </form>
       </div>
@@ -94,49 +149,49 @@
   </div>
 </div>
 
-<div class="card shadow-sm">
-  <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+<div class="card">
+  <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
     <div>
       <h2 class="h5 mb-0">In-Process AI Match Suggestions</h2>
-      <span class="badge bg-warning text-dark mt-1">AI suggestion - not proof of ownership</span>
     </div>
     <form method="post" action="/reports/<%= details.report.id %>/generate-matches">
       <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
       <button type="submit" class="btn btn-outline-primary btn-sm">Refresh Match Suggestions</button>
     </form>
   </div>
-  <div class="card-body">
-    <div class="ai-disclaimer-banner p-2 px-3 rounded small mb-3">
+  <div class="card-body p-4">
+    <div class="ai-disclaimer-banner p-3 rounded small mb-4">
       <strong>Notice:</strong> AI suggestion - not proof of ownership. RelevanceScore is a ranking indicator, not a probability. Claims are verified by human Reviewers.
     </div>
 
     <% if (suggestions.length === 0) { %>
       <p class="text-muted mb-0">No active match suggestions found yet for this asset type.</p>
     <% } else { %>
-      <div class="list-group">
+      <div class="d-flex flex-column gap-3">
         <% suggestions.forEach((s) => {
           const other = s.sourceReport.report.id === details.report.id ? s.candidateReport : s.sourceReport;
           let factors = {};
           try { factors = JSON.parse(s.suggestion.factorsJson || '{}'); } catch {}
           const fbStats = feedbackBySuggestion.get(s.suggestion.id) || { helpful: 0, notHelpful: 0 };
         %>
-          <div class="list-group-item">
-            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+          <div class="rf-inset-panel p-3 p-md-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
               <div>
-                <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
-                  <span class="badge bg-dark score-badge">Relevance Score: <%= s.suggestion.relevanceScore %></span>
-                  <span class="badge bg-<%= other.report.type === 'Lost' ? 'danger' : 'success' %>"><%= other.report.type %></span>
-                  <span class="badge bg-light text-dark border"><%= s.suggestion.matchStatus %></span>
-                  <span class="badge bg-warning text-dark">AI suggestion - not proof of ownership</span>
+                <div class="rf-meta-line mb-2">
+                  <span class="rf-status-tag rf-status-info score-badge">Score: <%= s.suggestion.relevanceScore %></span>
+                  <span class="rf-status-tag <%= other.report.type === 'Lost' ? 'rf-status-lost' : 'rf-status-found' %>"><%= other.report.type %></span>
+                  <span><%= s.suggestion.matchStatus %></span>
+                  <span class="rf-meta-sep" aria-hidden="true">&middot;</span>
+                  <span class="text-muted">AI suggestion - not proof of ownership</span>
                 </div>
                 <h3 class="h6 mb-1">
                   <a href="/reports/<%= other.report.id %>" class="text-decoration-none"><%= other.report.title %></a>
                 </h3>
-                <div class="small text-muted">
+                <div class="small text-muted rf-tabular">
                   Matched factors:
                   <%= (factors.matchedFields && factors.matchedFields.length > 0) ? factors.matchedFields.join(', ') : 'General text overlap' %>
-                  &bull; Model: <code><%= s.suggestion.modelVersion %></code>
-                  &bull; Feedback: <%= fbStats.helpful %> helpful / <%= fbStats.notHelpful %> not helpful
+                  &middot; Model: <code><%= s.suggestion.modelVersion %></code>
+                  &middot; Feedback: <%= fbStats.helpful %> helpful / <%= fbStats.notHelpful %> issues
                 </div>
               </div>
               <div class="d-flex flex-wrap gap-2">
@@ -160,12 +215,12 @@
               </div>
             </div>
 
-            <form method="post" action="/reports/matches/<%= s.suggestion.id %>/feedback" class="d-flex flex-wrap gap-2 align-items-center mt-2 pt-2 border-top">
+            <form method="post" action="/reports/matches/<%= s.suggestion.id %>/feedback" class="d-flex flex-wrap gap-2 align-items-center mt-3 pt-3 border-top">
               <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
               <input type="hidden" name="reportId" value="<%= details.report.id %>" />
-              <input type="text" name="comment" class="form-control form-control-sm" style="max-width: 280px;" placeholder="Optional feedback on match quality..." />
-              <button type="submit" name="isHelpful" value="true" class="btn btn-outline-success btn-sm">Helpful</button>
-              <button type="submit" name="isHelpful" value="false" class="btn btn-outline-warning btn-sm text-dark">Report Issue</button>
+              <input type="text" name="comment" class="form-control form-control-sm" style="max-width: 300px;" placeholder="Optional feedback on match quality..." />
+              <button type="submit" name="isHelpful" value="true" class="btn btn-outline-secondary btn-sm">Helpful</button>
+              <button type="submit" name="isHelpful" value="false" class="btn btn-outline-secondary btn-sm">Report Issue</button>
             </form>
           </div>
         <% }) %>
@@ -173,5 +228,28 @@
     <% } %>
   </div>
 </div>
+
+<% if (isOwner || isPrivileged) { %>
+  <div class="modal fade" id="deleteReportModal" tabindex="-1" aria-labelledby="deleteReportModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content" style="border-radius: var(--rf-radius-md); border: 1px solid var(--rf-border);">
+        <div class="modal-header border-bottom">
+          <h2 class="modal-title h5 fw-semibold" id="deleteReportModalLabel">Delete Report</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body text-muted small">
+          Are you sure you want to permanently delete <strong class="text-body"><%= details.report.title %></strong>? This action cannot be undone.
+        </div>
+        <div class="modal-footer border-top">
+          <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+          <form method="post" action="/reports/<%= details.report.id %>/delete" class="d-inline">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+            <button type="submit" class="btn btn-danger btn-sm">Delete Permanently</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+<% } %>
 
 <%- include('../partials/footer') %>

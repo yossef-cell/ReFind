@@ -1,11 +1,11 @@
 <%- include('../partials/header') %>
 
-<div class="row justify-content-center">
+<div class="row justify-content-center py-2">
   <div class="col-md-6 col-lg-5">
-    <div class="card shadow-sm">
-      <div class="card-body p-4">
-        <h1 class="h3 mb-3">Sign in to ReFind</h1>
-        <p class="text-muted small mb-3">Sign in is required to browse reports, run searches, view match suggestions, and submit claims.</p>
+    <div class="card">
+      <div class="card-body p-4 p-md-5">
+        <h1 class="h3 mb-2">Sign in to ReFind</h1>
+        <p class="text-muted small mb-4">Sign in is required to browse reports, run searches, view match suggestions, and submit claims.</p>
 
         <% if (error) { %>
           <div class="alert alert-danger"><%= error %></div>
@@ -25,21 +25,22 @@
             <input type="password" class="form-control" id="loginPassword" name="password" required />
           </div>
 
-          <div class="d-flex justify-content-between align-items-center mb-3">
-            <a href="/account/forgot-password" class="small">Forgot password?</a>
-            <a href="/account/register" class="small">Need an account? Register</a>
+          <div class="d-flex justify-content-between align-items-center mb-4">
+            <a href="/account/forgot-password" class="small text-decoration-none">Forgot password?</a>
+            <a href="/account/register" class="small text-decoration-none">Need an account? Register</a>
           </div>
 
           <button type="submit" class="btn btn-primary w-100">Sign in</button>
         </form>
 
-        <hr class="my-4" />
-        <div class="small text-muted mb-2">Quick-fill seeded demo accounts (password: <code>Password123!</code>):</div>
-        <div class="d-flex flex-wrap gap-2">
-          <button type="button" class="btn btn-outline-secondary btn-sm" data-demo-email="user@refind.local">Alex (User)</button>
-          <button type="button" class="btn btn-outline-secondary btn-sm" data-demo-email="alice@refind.local">Alice (User)</button>
-          <button type="button" class="btn btn-outline-primary btn-sm" data-demo-email="reviewer@refind.local">Jordan (Reviewer)</button>
-          <button type="button" class="btn btn-outline-dark btn-sm" data-demo-email="admin@refind.local">Morgan (Admin)</button>
+        <div class="rf-inset-panel p-3 mt-4">
+          <div class="small text-muted mb-2">Quick-fill seeded demo accounts (password: <code>Password123!</code>):</div>
+          <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-demo-email="user@refind.local">Alex (User)</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-demo-email="alice@refind.local">Alice (User)</button>
+            <button type="button" class="btn btn-outline-primary btn-sm" data-demo-email="reviewer@refind.local">Jordan (Reviewer)</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-demo-email="admin@refind.local">Morgan (Admin)</button>
+          </div>
         </div>
       </div>
     </div>
